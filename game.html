@@ -28,9 +28,6 @@
   <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"
     integrity="sha384-8Vi8VHwn3vjQ9eUHUxex3JSN/NFqUg3QbPyX8kWyb93+8AC/pPWTzj+nHtbC5bxD"
     crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"
-    integrity="sha384-s3XgLpvmHyscVpijnseAmye819Ee3yaGa8NxstkJVyA6nuDFjt59u1QvuEl/mecz"
-    crossorigin="anonymous"></script>
 </head>
 
 <body>
@@ -96,7 +93,9 @@
       <div id="mobileHistoryControls"></div>
     </div>
   </div>
-  <script>
+  <script type="module">
+    import { Chess } from "/vendor/chess.js";
+
     const STOCKFISH_ELO = [400, 600, 800, 1000, 1150, 1300, 1450, 1600, 1750, 1900, 2050, 2200, 2350, 2500, 2650];
     const DEFAULT_ELO = 400;
 
@@ -629,7 +628,7 @@
                 if (typeof m !== 'string') continue;
                 const from = m.slice(0, 2);
                 const to = m.slice(2, 4);
-                game.move({ from, to, promotion: 'q' });
+                game.move({ from, to, promotion: m[4] || 'q' });
               }
               viewingIndex = -1;
               draggable = true;
@@ -674,11 +673,14 @@
         const from = content.slice(0, 2);
         const to = content.slice(2, 4);
 
-        const moveResult = game.move({
-          from: from,
-          to: to,
-          promotion: "q"
-        });
+        let moveResult = null;
+        try {
+          moveResult = game.move({
+            from: from,
+            to: to,
+            promotion: content[4] || "q"
+          });
+        } catch { }
 
         if (moveResult !== null) {
           if (!timer) startTimer();
@@ -709,7 +711,7 @@
         const islandStatus = document.getElementById('islandStatus');
         if (timerInterval) clearInterval(timerInterval);
 
-        if (!game.game_over()) {
+        if (!game.isGameOver()) {
           document.getElementById('board').style.display = 'none';
           document.getElementById('historyPanel').style.display = 'none';
           document.getElementById('hero').style.display = 'flex';
@@ -849,14 +851,29 @@
       let selected = null;
       let draggable = true;
       var $board = $('#board')
+      function choosePromotion(source, target) {
+        const piece = game.get(source);
+        if (!piece || piece.type !== 'p') return 'q';
+        if (target[1] !== '8' && target[1] !== '1') return 'q';
+        const legal = game.moves({ square: source, verbose: true })
+          .some((move) => move.to === target && move.promotion);
+        if (!legal) return 'q';
+        const choice = (window.prompt(
+          'Promote to: q (queen), r (rook), b (bishop) or n (knight)', 'q'
+        ) || 'q').trim().toLowerCase();
+        return ['q', 'r', 'b', 'n'].includes(choice) ? choice : 'q';
+      }
+
       function onDrop(source, target) {
         if (!source) return;
-        const piece = game.get(source).type;
-        const move = game.move({
-          from: source,
-          to: target,
-          promotion: 'q'
-        });
+        let move = null;
+        try {
+          move = game.move({
+            from: source,
+            to: target,
+            promotion: choosePromotion(source, target)
+          });
+        } catch { }
 
         if (target !== source && selected !== source)
           removeMoves();
@@ -881,7 +898,7 @@
           startTimer();
 
         if (ws?.readyState === WebSocket.OPEN) {
-          ws.send(source + target);
+          ws.send(source + target + (move.promotion || ''));
         }
 
         if (!isDragging) {
@@ -902,7 +919,7 @@
         onDragStart: (source, piece, position, orientation) => {
           isDragging = true;
           board.draggable = draggable;
-          if (game.game_over() || !draggable) return false
+          if (game.isGameOver() || !draggable) return false
           if ((board.orientation() === 'white' && piece.search(/^b/) !== -1) ||
             (board.orientation() === 'black' && piece.search(/^w/) !== -1)) {
             return false

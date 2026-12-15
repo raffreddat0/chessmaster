@@ -80,6 +80,12 @@ gameCleanupInterval.unref();
 
 app.use(express.static(path.join(__dirname, "public")));
 
+// Serve the exact chess.js version used by the server to the browser,
+// so client and server never run different chess rules/APIs.
+app.get("/vendor/chess.js", (req, res) => {
+  res.sendFile(path.join(__dirname, "node_modules/chess.js/dist/esm/chess.js"));
+});
+
 app.get("/api", (req, res) => {
   return res.json({ message: "Checkmate!" });
 });
@@ -185,19 +191,51 @@ function generateCode() {
   return code;
 }
 
-const getStockfishMove = async (fen, level) => {
+// Bot strength per level (1-15, labelled 400-2650 Elo in the UI).
+// Depth and random-move ("mistake") chance both scale with level, and the
+// top level plays no random moves, so the labels are closer to reality
+// than a flat 5% random-move rate at every mid/high level.
+const BOT_LEVELS = [
+  { depth: 1, mistakeChance: 0.50 },
+  { depth: 2, mistakeChance: 0.42 },
+  { depth: 3, mistakeChance: 0.35 },
+  { depth: 4, mistakeChance: 0.28 },
+  { depth: 5, mistakeChance: 0.22 },
+  { depth: 6, mistakeChance: 0.17 },
+  { depth: 7, mistakeChance: 0.13 },
+  { depth: 8, mistakeChance: 0.10 },
+  { depth: 9, mistakeChance: 0.07 },
+  { depth: 10, mistakeChance: 0.05 },
+  { depth: 11, mistakeChance: 0.035 },
+  { depth: 12, mistakeChance: 0.02 },
+  { depth: 13, mistakeChance: 0.01 },
+  { depth: 14, mistakeChance: 0.005 },
+  { depth: 15, mistakeChance: 0 }
+];
+
+function botLevel(level) {
+  const clamped = Math.max(1, Math.min(BOT_LEVELS.length, Number(level) || 1));
+  return BOT_LEVELS[clamped - 1];
+}
+
+const getStockfishMove = async (fen, depth) => {
   const url = "https://stockfish.online/api/s/v2.php";
   const params = new URLSearchParams({
     fen: fen,
-    depth: Math.max(Math.min(level + 3, 15), 5)
+    depth: Math.max(Math.min(depth, 15), 1)
   });
 
   try {
-    const response = await fetch(`${url}?${params}`);
+    const response = await fetch(`${url}?${params}`, {
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return null;
     const data = await response.json();
 
-    if (data.success) {
+    if (data.success && typeof data.continuation === "string") {
       const continuation = data.continuation.split(" ");
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(continuation[0] || ""))
+        return null;
       return { bestmove: continuation[0], evaluation: data.evaluation, mate: data.mate };
     } else {
       throw new Error("Error in Stockfish response");
@@ -229,7 +267,7 @@ async function analyze(game, dataBefore) {
   if (opening?.name) return opening.name;
   if (!dataBefore) return "";
 
-  const dataAfter = await getStockfishMove(fen, 12);
+  const dataAfter = await getStockfishMove(fen, 15);
   if (!dataAfter) return "";
 
   const history = game.history({ verbose: true });
@@ -237,27 +275,37 @@ async function analyze(game, dataBefore) {
   if (!move) return "";
 
   const playedMoveUCI = move.from + move.to + (move.promotion || '');
+
+  // stockfish.online reports evaluation/mate from White's perspective,
+  // regardless of who is to move. Normalize both to the mover's
+  // perspective, otherwise Black's good moves look like blunders.
+  const sign = move.color === "w" ? 1 : -1;
+  const mateBefore = dataBefore.mate === null ? null : sign * dataBefore.mate;
+  const mateAfter = dataAfter.mate === null ? null : sign * dataAfter.mate;
+
   if (playedMoveUCI === dataBefore.bestmove) {
-    if (dataBefore.mate !== null && Math.abs(dataBefore.mate) <= 5) {
+    if (mateBefore !== null && mateBefore > 0 && mateBefore <= 5) {
       return "Brilliant (!!)";
     }
     return "Best Move";
   }
 
-  if (dataBefore.mate !== null || dataAfter.mate !== null) {
-    if (dataBefore.mate !== null && dataBefore.mate > 0 && (dataAfter.mate === null || dataAfter.mate <= 0)) {
+  if (mateBefore !== null || mateAfter !== null) {
+    if (mateBefore !== null && mateBefore > 0 && (mateAfter === null || mateAfter <= 0)) {
       return "Miss (X)";
     }
-    if (dataAfter.mate !== null && dataAfter.mate < 0) {
+    if (mateAfter !== null && mateAfter < 0 && !(mateBefore !== null && mateBefore < 0)) {
       return "Blunder (??)";
     }
     return "Excellent (!)";
   }
 
-  const winChanceBefore = getWinChance(dataBefore.evaluation);
-  const winChanceAfter = getWinChance(dataAfter.evaluation);
+  if (dataBefore.evaluation === null || dataAfter.evaluation === null) return "";
 
-  const winChanceLoss = winChanceBefore - winChanceAfter;
+  const winChanceBefore = getWinChance(sign * dataBefore.evaluation);
+  const winChanceAfter = getWinChance(sign * dataAfter.evaluation);
+
+  const winChanceLoss = Math.max(0, winChanceBefore - winChanceAfter);
   if (winChanceLoss <= 0.005) {
     return "Great (!!)";
   } else if (winChanceLoss <= 0.02) {
@@ -273,18 +321,35 @@ async function analyze(game, dataBefore) {
   }
 }
 
+// Parse a UCI move message, preserving underpromotion (e7e8n etc.).
+// Returns null for anything that is not a well-formed UCI move.
+function parseMove(message) {
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(message)) return null;
+  return {
+    from: message.substring(0, 2),
+    to: message.substring(2, 4),
+    promotion: message[4] || "q"
+  };
+}
+
 let sessions = {};
 wss.on("connection", (ws, req) => {
   const urlParams = new URLSearchParams(req.url.split("?")[1]);
   let code = urlParams.get("code");
   let auth = urlParams.get("auth");
 
+  if (code) code = code.trim().toUpperCase();
+
   if (!code && !auth) {
     ws.close();
     return;
   }
 
-  if (code && !["ONLINE", ...games].includes(code) && (!sessions[code] || sessions[code]?.length === 1)) {
+  // A joiner is only valid as the second player in a game that is still
+  // waiting in the lobby. This rejects unknown codes, games that already
+  // switched to Stockfish, and any third player trying to join a full game.
+  if (code && code !== "ONLINE" &&
+    (!games.includes(code) || !sessions[code] || sessions[code].length !== 1)) {
     ws.send("error");
     ws.close();
     return;
@@ -406,9 +471,9 @@ wss.on("connection", (ws, req) => {
       if (wait) {
         let piece;
         try {
-          piece = chess.move({ from: message.substring(0, 2), to: message.substring(2, 4), promotion: "q" }).piece;
+          piece = chess.move(parseMove(message)).piece;
         } catch (error) {
-          sessions[game][1].emit("message", "invalid");
+          sessions[game]?.[1]?.emit("message", "invalid");
           return;
         }
 
@@ -423,13 +488,13 @@ wss.on("connection", (ws, req) => {
         if (chess.isCheck())
           ws.send("check");
 
-        analysis = await getStockfishMove(chess.fen(), 12);
+        analysis = await getStockfishMove(chess.fen(), 15);
         return;
       }
 
       console.log(`User: ${message}`);
       try {
-        chess.move({ from: message.substring(0, 2), to: message.substring(2, 4), promotion: "q" });
+        chess.move(parseMove(message));
       } catch (error) {
         ws.send("invalid");
         return;
@@ -448,7 +513,7 @@ wss.on("connection", (ws, req) => {
         ws.send(chess.isDraw() ? "draw" : "win");
       }
 
-      if (sessions[game].length === 2) {
+      if (sessions[game]?.length === 2) {
         sessions[game][1].emit("message", message);
         wait = true;
         return;
@@ -463,34 +528,55 @@ wss.on("connection", (ws, req) => {
       }
 
       async function stockfish() {
-        try {
-          const legalMoves = chess.moves({ verbose: true });
-          const mistakeChance = Math.max(0.6 - level * 0.08, 0.05);
+        const legalMoves = chess.moves({ verbose: true });
+        if (legalMoves.length === 0) return;
 
-          let chosen;
-          if (Math.random() < mistakeChance) {
-            chosen = legalMoves[Math.floor(Math.random() * legalMoves.length)];
-            await new Promise(r => setTimeout(r, 500));
-          } else {
-            const { bestmove } = await getStockfishMove(chess.fen(), level);
-            const from = bestmove.substring(0, 2);
-            const to = bestmove.substring(2, 4);
+        const randomLegalMove = () =>
+          legalMoves[Math.floor(Math.random() * legalMoves.length)];
+        const mistakeChance = botLevel(level).mistakeChance;
 
-            chosen = { from, to, promotion: "q" };
+        let chosen = null;
+        if (Math.random() < mistakeChance) {
+          chosen = randomLegalMove();
+          await new Promise(r => setTimeout(r, 500));
+        } else {
+          // Bounded retries: if the Stockfish API is down or returns an
+          // invalid move, fall back to a random legal move instead of
+          // retrying forever and leaving the game stuck.
+          for (let attempt = 1; attempt <= 3 && !chosen; attempt++) {
+            const stockfishMove = await getStockfishMove(chess.fen(), botLevel(level).depth);
+            if (stockfishMove?.bestmove) {
+              const candidate = {
+                from: stockfishMove.bestmove.substring(0, 2),
+                to: stockfishMove.bestmove.substring(2, 4),
+                promotion: stockfishMove.bestmove[4] || "q"
+              };
+              if (legalMoves.some((move) =>
+                move.from === candidate.from &&
+                move.to === candidate.to &&
+                (!move.promotion || move.promotion === candidate.promotion))) {
+                chosen = candidate;
+                break;
+              }
+            }
+            if (attempt < 3)
+              await new Promise(r => setTimeout(r, 2000));
           }
-
-          const result = chess.move(chosen);
-          if (!result) throw new Error("invalid");
-
-          const uci = `${chosen.from}${chosen.to}${chosen.promotion && chosen.promotion !== "q" ? chosen.promotion : ""}`;
-          const piece = result.piece;
-
-          console.log(`Stockfish: ${uci}`);
-          ws.send(auth === "online" ? uci : (piece + uci));
-        } catch {
-          await new Promise(r => setTimeout(r, 2000));
-          return await stockfish();
+          if (!chosen) {
+            console.error("Stockfish API unavailable, playing a random legal move");
+            chosen = randomLegalMove();
+          }
         }
+
+        const result = chess.move(chosen);
+        if (!result) return;
+
+        const uci = `${result.from}${result.to}${result.promotion || ""}`;
+        const piece = result.piece;
+
+        console.log(`Stockfish: ${uci}`);
+        if (ws.readyState === ws.OPEN)
+          ws.send(auth === "online" ? uci : (piece + uci));
       }
 
       await new Promise(r => setTimeout(r, auth === "online" ? 1500 : 3000));
@@ -504,7 +590,7 @@ wss.on("connection", (ws, req) => {
       if (chess.isCheck())
         ws.send("check");
 
-      analysis = await getStockfishMove(chess.fen(), 12);
+      analysis = await getStockfishMove(chess.fen(), 15);
     });
   else {
     ws.on("message", async (data) => {
@@ -544,10 +630,10 @@ wss.on("connection", (ws, req) => {
 
       if (wait) {
         try {
-          chess.move({ from: message.substring(0, 2), to: message.substring(2, 4), promotion: "q" });
+          chess.move(parseMove(message));
         } catch (error) {
           console.log(error.description);
-          sessions[game][0].emit("message", "invalid");
+          sessions[game]?.[0]?.emit("message", "invalid");
           return;
         }
 
@@ -560,13 +646,13 @@ wss.on("connection", (ws, req) => {
           return;
         }
 
-        analysis = await getStockfishMove(chess.fen(), 12);
+        analysis = await getStockfishMove(chess.fen(), 15);
         return;
       }
 
       console.log(`Opponent: ${message}`);
       try {
-        chess.move({ from: message.substring(0, 2), to: message.substring(2, 4), promotion: "q" });
+        chess.move(parseMove(message));
       } catch (error) {
         console.log(error.description);
         ws.send("invalid");
@@ -581,7 +667,7 @@ wss.on("connection", (ws, req) => {
         ws.send(chess.isDraw() ? "draw" : "win");
       }
 
-      if (sessions[game].length === 2) {
+      if (sessions[game]?.length === 2) {
         sessions[game][0].emit("message", message);
         wait = true;
         return;
@@ -602,7 +688,7 @@ wss.on("connection", (ws, req) => {
       game = null;
       timer = null;
     } else
-      sessions[game] = [sessions[game][0]];
+      sessions[game] = sessions[game]?.slice(0, 1) || [];
     clearInterval(heartbeatInterval);
     clearTimeout(pongTimeout);
   });
