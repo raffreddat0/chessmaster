@@ -1785,7 +1785,8 @@ int lcdloop(int M[cell][cell], int &t, char position[4], int invalid[2]) {
       }
 
       if (input.startsWith("code")) {
-        strcpy(code, input.substring(5).c_str());
+        strncpy(code, input.substring(5).c_str(), sizeof(code) - 1);
+        code[sizeof(code) - 1] = '\0';
         invalid[0] = -1;
         invalid[1] = -1;
         t = 0;
@@ -1875,7 +1876,8 @@ int lcdloop(int M[cell][cell], int &t, char position[4], int invalid[2]) {
         }
 
         if (input.startsWith("valid")) {
-          strcpy(comment, input.substring(6).c_str());
+          strncpy(comment, input.substring(6).c_str(), sizeof(comment) - 1);
+          comment[sizeof(comment) - 1] = '\0';
           if (strlen(comment) == 0) {
             t = 1;
             strcpy(position, "");
@@ -1904,7 +1906,10 @@ int lcdloop(int M[cell][cell], int &t, char position[4], int invalid[2]) {
         if (skip == 0 && input != "joined" && playing == 1) {
           char piece = input[0];
           input.remove(0, 1);
-          strcpy(position, input.c_str());
+          // position is a char[5] buffer passed as a pointer, so use its
+          // known capacity (4 chars + terminator), not sizeof(position).
+          strncpy(position, input.c_str(), 4);
+          position[4] = '\0';
 
           t = 1;
           strcpy(comment, "");

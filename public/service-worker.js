@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chessmaster';
+const CACHE_NAME = 'chessmaster-v2';
 const OFFLINE_PAGES = new Set([
   '/',
   'LOCAL',
@@ -12,6 +12,7 @@ const OFFLINE_PAGES = new Set([
 
 const STATIC_ASSETS = [
   '/styles.css',
+  '/vendor/chess.js',
   '/font.otf',
   '/service-worker.js',
   '/manifest.json',

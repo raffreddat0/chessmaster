@@ -7,7 +7,7 @@
 #include "config.h"
 
 BLEService customService("19B10000-E8F2-537E-4F6C-D104768a1214");
-BLEStringCharacteristic textCharacteristic("19B10001-E8F2-537E-4F6C-D104768a1214", BLERead | BLEWrite | BLENotify, 20);
+BLEStringCharacteristic textCharacteristic("19B10001-E8F2-537E-4F6C-D104768a1214", BLERead | BLEWrite | BLENotify, 128);
 
 String ssid;
 String password;
@@ -54,10 +54,17 @@ void onEvent(WStype_t type, uint8_t * payload, size_t length) {
         break;
       case WStype_PING:
         socket.sendPing(NULL);
-      case WStype_TEXT:
-        mySerial.println((char *)payload);
-        Serial.println((char *)payload);
         break;
+      case WStype_TEXT: {
+        // payload is not guaranteed to be null-terminated; copy exactly
+        // `length` bytes before printing it as a string.
+        char buffer[length + 1];
+        memcpy(buffer, payload, length);
+        buffer[length] = '\0';
+        mySerial.println(buffer);
+        Serial.println(buffer);
+        break;
+      }
   }
 }
 
