@@ -123,6 +123,28 @@
       </div>
     </div>
   </div>
+  <dialog id="promotionDialog" class="promotion-dialog" aria-labelledby="promotionTitle">
+    <div class="promotion-card">
+      <p class="history-header">Promotion</p>
+      <h2 id="promotionTitle">Choose a piece</h2>
+      <p class="promotion-description">Your pawn reached the other side.</p>
+      <div class="promotion-choices">
+        <button type="button" class="promotion-choice" data-promotion="q">
+          <img alt="" src="/pieces/wq.png"><span>Queen</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="r">
+          <img alt="" src="/pieces/wr.png"><span>Rook</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="b">
+          <img alt="" src="/pieces/wb.png"><span>Bishop</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="n">
+          <img alt="" src="/pieces/wn.png"><span>Knight</span>
+        </button>
+      </div>
+      <button type="button" class="promotion-cancel">Cancel</button>
+    </div>
+  </dialog>
 
   <script type="module">
     import { Chess } from "/vendor/chess.js";
@@ -1013,17 +1035,79 @@
       dataBefore = await getStockfishMove(game.fen(), 15);
     }
 
-    function choosePromotion(source, target) {
+    function choosePromotion(color) {
+      const dialog = document.getElementById('promotionDialog');
+      const choiceButtons = dialog.querySelectorAll('[data-promotion]');
+      const cancelButton = dialog.querySelector('.promotion-cancel');
+
+      choiceButtons.forEach((button) => {
+        const image = button.querySelector('img');
+        image.src = `/pieces/${color}${button.dataset.promotion}.png`;
+        image.alt = `${color === 'w' ? 'White' : 'Black'} ${button.textContent.trim()}`;
+        button.setAttribute('aria-label', image.alt);
+      });
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const cleanup = () => {
+          choiceButtons.forEach((button) => button.removeEventListener('click', onChoice));
+          cancelButton.removeEventListener('click', onCancel);
+          dialog.removeEventListener('close', onClose);
+        };
+        const finish = (promotion) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (dialog.open) dialog.close();
+          resolve(promotion);
+        };
+        const onChoice = (event) => finish(event.currentTarget.dataset.promotion);
+        const onCancel = () => finish(null);
+        const onClose = () => finish(null);
+
+        choiceButtons.forEach((button) => button.addEventListener('click', onChoice));
+        cancelButton.addEventListener('click', onCancel);
+        dialog.addEventListener('close', onClose);
+        dialog.returnValue = '';
+        dialog.showModal();
+      });
+    }
+
+    function isPromotionMove(source, target) {
       const piece = game.get(source);
-      if (!piece || piece.type !== 'p') return '';
-      if (target[1] !== '8' && target[1] !== '1') return '';
-      const legal = game.moves({ square: source, verbose: true })
-        .some((move) => move.to === target && move.promotion);
-      if (!legal) return '';
-      const choice = (window.prompt(
-        'Promote to: q (queen), r (rook), b (bishop) or n (knight)', 'q'
-      ) || 'q').trim().toLowerCase();
-      return ['q', 'r', 'b', 'n'].includes(choice) ? choice : 'q';
+      return Boolean(piece && piece.type === 'p' &&
+        ((piece.color === 'w' && target[1] === '8') ||
+          (piece.color === 'b' && target[1] === '1')) &&
+        game.moves({ square: source, verbose: true })
+          .some((move) => move.to === target && move.promotion));
+    }
+
+    function completeLocalMove(source, target, promotion, piece) {
+      const moveText = source + target + (promotion || '');
+      if (!applyMove(moveText)) return false;
+
+      selectedSquare = null;
+      removeMoves();
+      removeHighlights();
+      $board.find('.square-' + source).addClass('highlight');
+      $board.find('.square-' + target).addClass('highlight');
+
+      if (!timerStartedAt) {
+        timerStartedAt = Date.now();
+        timerInterval = setInterval(updateTimer, 200);
+      }
+
+      if (!isDragging) board.position(game.fen());
+      isDragging = false;
+
+      sendBlackMove(moveText, piece).catch((error) => {
+        console.error('BLE message send failed:', error);
+        game.undo();
+        board.position(game.fen());
+        updateHistory();
+        console.error(error.message || 'Unable to send move to Chess Master.');
+      });
+      return true;
     }
 
     function onDrop(source, target) {
@@ -1044,33 +1128,32 @@
         return undefined;
       }
 
-      const moveText = source + target + choosePromotion(source, target);
       const piece = game.get(source);
-      if (!applyMove(moveText)) return 'snapback';
+      if (isPromotionMove(source, target)) {
+        selectedSquare = null;
+        isDragging = false;
+        draggable = false;
+        board.draggable = false;
+        choosePromotion(piece.color).then((promotion) => {
+          if (!promotion) {
+            board.position(game.fen());
+            draggable = true;
+            board.draggable = true;
+            return;
+          }
 
-      selectedSquare = null;
-      removeMoves();
-      removeHighlights();
-      $board.find('.square-' + source).addClass('highlight'); $board.find('.square-' + target).addClass('highlight');
-
-      if (!timerStartedAt) {
-        timerStartedAt = Date.now();
-        timerInterval = setInterval(updateTimer, 200);
+          draggable = true;
+          if (!completeLocalMove(source, target, promotion, piece)) {
+            board.position(game.fen());
+            board.draggable = true;
+          }
+        });
+        return 'snapback';
       }
 
-      if (!isDragging) {
-        board.position(game.fen());
-      }
-      isDragging = false;
-
-      sendBlackMove(moveText, piece).catch((error) => {
-        console.error('BLE message send failed:', error);
-        game.undo();
-        board.position(game.fen());
-        updateHistory();
-        console.error(error.message || 'Unable to send move to Chess Master.');
-      });
-      return undefined;
+      if (!game.moves({ square: source, verbose: true }).some((move) => move.to === target))
+        return 'snapback';
+      return completeLocalMove(source, target, null, piece) ? undefined : 'snapback';
     }
 
     function removeHighlights() {

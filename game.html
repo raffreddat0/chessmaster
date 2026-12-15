@@ -42,6 +42,28 @@
     </div>
   </div>
   <div id="board"></div>
+  <dialog id="promotionDialog" class="promotion-dialog" aria-labelledby="promotionTitle">
+    <div class="promotion-card">
+      <p class="history-header">Promotion</p>
+      <h2 id="promotionTitle">Choose a piece</h2>
+      <p class="promotion-description">Your pawn reached the other side.</p>
+      <div class="promotion-choices">
+        <button type="button" class="promotion-choice" data-promotion="q">
+          <img alt="" src="/pieces/wq.png"><span>Queen</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="r">
+          <img alt="" src="/pieces/wr.png"><span>Rook</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="b">
+          <img alt="" src="/pieces/wb.png"><span>Bishop</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="n">
+          <img alt="" src="/pieces/wn.png"><span>Knight</span>
+        </button>
+      </div>
+      <button type="button" class="promotion-cancel">Cancel</button>
+    </div>
+  </dialog>
 
   <div id="historyPanel">
     <div>
@@ -851,29 +873,79 @@
       let selected = null;
       let draggable = true;
       var $board = $('#board')
-      function choosePromotion(source, target) {
-        const piece = game.get(source);
-        if (!piece || piece.type !== 'p') return 'q';
-        if (target[1] !== '8' && target[1] !== '1') return 'q';
-        const legal = game.moves({ square: source, verbose: true })
-          .some((move) => move.to === target && move.promotion);
-        if (!legal) return 'q';
-        const choice = (window.prompt(
-          'Promote to: q (queen), r (rook), b (bishop) or n (knight)', 'q'
-        ) || 'q').trim().toLowerCase();
-        return ['q', 'r', 'b', 'n'].includes(choice) ? choice : 'q';
+
+      function choosePromotion(color) {
+        const dialog = document.getElementById('promotionDialog');
+        const choiceButtons = dialog.querySelectorAll('[data-promotion]');
+        const cancelButton = dialog.querySelector('.promotion-cancel');
+
+        choiceButtons.forEach((button) => {
+          const image = button.querySelector('img');
+          image.src = `/pieces/${color}${button.dataset.promotion}.png`;
+          image.alt = `${color === 'w' ? 'White' : 'Black'} ${button.textContent.trim()}`;
+          button.setAttribute('aria-label', image.alt);
+        });
+
+        return new Promise((resolve) => {
+          let settled = false;
+          const cleanup = () => {
+            choiceButtons.forEach((button) => button.removeEventListener('click', onChoice));
+            cancelButton.removeEventListener('click', onCancel);
+            dialog.removeEventListener('close', onClose);
+          };
+          const finish = (promotion) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            if (dialog.open) dialog.close();
+            resolve(promotion);
+          };
+          const onChoice = (event) => finish(event.currentTarget.dataset.promotion);
+          const onCancel = () => finish(null);
+          const onClose = () => finish(null);
+
+          choiceButtons.forEach((button) => button.addEventListener('click', onChoice));
+          cancelButton.addEventListener('click', onCancel);
+          dialog.addEventListener('close', onClose);
+          dialog.returnValue = '';
+          dialog.showModal();
+        });
       }
 
-      function onDrop(source, target) {
-        if (!source) return;
-        let move = null;
+      function completePlayerMove(source, target, promotion) {
+        let move;
         try {
           move = game.move({
             from: source,
             to: target,
-            promotion: choosePromotion(source, target)
+            promotion: promotion || 'q'
           });
-        } catch { }
+        } catch {
+          return false;
+        }
+        if (!move) return false;
+
+        selected = null;
+        updateHistory();
+        removeMoves();
+
+        if (!timer) startTimer();
+        if (ws?.readyState === WebSocket.OPEN) {
+          ws.send(source + target + (move.promotion || ''));
+        }
+
+        if (!isDragging) board.position(game.fen());
+
+        removeHighlights();
+        $board.find('.square-' + source).addClass('highlight');
+        $board.find('.square-' + target).addClass('highlight');
+        draggable = false;
+        isDragging = false;
+        return true;
+      }
+
+      function onDrop(source, target) {
+        if (!source) return;
 
         if (target !== source && selected !== source)
           removeMoves();
@@ -889,27 +961,37 @@
             selected = null;
           }
 
-        if (move === null) return 'snapback';
-        selected = null;
-        updateHistory();
-        removeMoves();
+        const piece = game.get(source);
+        const promotionMove = piece && piece.type === 'p' &&
+          ((piece.color === 'w' && target[1] === '8') ||
+            (piece.color === 'b' && target[1] === '1')) &&
+          game.moves({ square: source, verbose: true })
+            .some((move) => move.to === target && move.promotion);
 
-        if (!timer)
-          startTimer();
-
-        if (ws?.readyState === WebSocket.OPEN) {
-          ws.send(source + target + (move.promotion || ''));
+        if (promotionMove) {
+          selected = null;
+          isDragging = false;
+          draggable = false;
+          board.draggable = false;
+          choosePromotion(piece.color).then((promotion) => {
+            if (promotion) {
+              if (!completePlayerMove(source, target, promotion)) {
+                board.position(game.fen());
+                draggable = true;
+                board.draggable = true;
+              }
+            } else {
+              board.position(game.fen());
+              draggable = true;
+              board.draggable = true;
+            }
+          });
+          return 'snapback';
         }
 
-        if (!isDragging) {
-          board.position(game.fen());
-        }
-
-        removeHighlights();
-        $board.find('.square-' + source).addClass('highlight');
-        $board.find('.square-' + target).addClass('highlight');
-        draggable = false;
-        isDragging = false;
+        if (!game.moves({ square: source, verbose: true }).some((move) => move.to === target))
+          return 'snapback';
+        return completePlayerMove(source, target, null) ? undefined : 'snapback';
       }
 
       var config = {

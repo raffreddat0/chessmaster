@@ -501,6 +501,110 @@
         0 10px 20px -5px rgba(0, 0, 0, 0.5);
     }
 
+    .promotion-dialog {
+      width: min(430px, calc(100vw - 2rem));
+      max-width: none;
+      margin: auto;
+      padding: 0;
+      color: var(--text-main);
+      background: transparent;
+      border: 0;
+      overflow: visible;
+    }
+
+    .promotion-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(5px);
+    }
+
+    .promotion-card {
+      padding: clamp(1.25rem, 5vw, 2rem);
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      animation: promotionEnter 0.18s ease-out;
+    }
+
+    .promotion-card .history-header {
+      margin-bottom: 0.35rem;
+      color: var(--highlight);
+    }
+
+    .promotion-card h2 {
+      font-family: 'IBM Plex Serif', serif;
+      font-size: clamp(1.35rem, 5vw, 1.7rem);
+      font-weight: 500;
+    }
+
+    .promotion-description {
+      margin-top: 0.4rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .promotion-choices {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-top: 1.4rem;
+    }
+
+    .promotion-choice {
+      min-width: 0;
+      padding: 0.6rem 0.25rem;
+      flex-direction: column;
+      gap: 0.25rem;
+      background: #16181c;
+      border-color: #25282d;
+      box-shadow: #25282d 0 -2px 0 0 inset, rgba(0, 0, 0, 0.4) 0 1px 3px 0;
+      font-size: clamp(0.65rem, 2.8vw, 0.8rem);
+    }
+
+    .promotion-choice:hover,
+    .promotion-choice:focus-visible {
+      background: #25282d;
+      border-color: var(--highlight);
+      box-shadow: 0 0 0 1px var(--highlight);
+      outline: none;
+    }
+
+    .promotion-choice img {
+      width: clamp(42px, 12vw, 64px);
+      height: clamp(42px, 12vw, 64px);
+      object-fit: contain;
+    }
+
+    .promotion-cancel {
+      width: 100%;
+      margin-top: 0.85rem;
+      background: transparent;
+      border-color: var(--border);
+      box-shadow: none;
+      color: var(--text-muted);
+    }
+
+    .promotion-cancel:hover,
+    .promotion-cancel:focus-visible {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--text-muted);
+      box-shadow: none;
+      outline: none;
+    }
+
+    @keyframes promotionEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
     #lanGame {
       width: 100%;
       min-height: 100vh;

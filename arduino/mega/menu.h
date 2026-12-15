@@ -1906,6 +1906,23 @@ int lcdloop(int M[cell][cell], int &t, char position[4], int invalid[2]) {
         if (skip == 0 && input != "joined" && playing == 1) {
           char piece = input[0];
           input.remove(0, 1);
+          const char *promotionName = NULL;
+          if (piece == 'p' && input.length() > 4) {
+            switch (input.charAt(4)) {
+            case 'q':
+              promotionName = "QUEEN";
+              break;
+            case 'r':
+              promotionName = "ROOK";
+              break;
+            case 'b':
+              promotionName = "BISHOP";
+              break;
+            case 'n':
+              promotionName = "KNIGHT";
+              break;
+            }
+          }
           // position is a char[5] buffer passed as a pointer, so use its
           // known capacity (4 chars + terminator), not sizeof(position).
           strncpy(position, input.c_str(), 4);
@@ -1913,12 +1930,19 @@ int lcdloop(int M[cell][cell], int &t, char position[4], int invalid[2]) {
 
           t = 1;
           strcpy(comment, "");
+          if (promotionName) {
+            snprintf(comment, sizeof(comment), "PROMOTED: %s", promotionName);
+            timer = 0;
+            l = 0;
+          }
           if (confirm == 0) {
             lcd.setCursor(7, 0);
             lcd.print("BLACK");
 
             lcd.setCursor(0, 2);
             lcd.print("                    ");
+            lcd.setCursor(2, 2);
+            lcd.print(comment);
 
             lcd.setCursor(6, 3);
             lcd.print("  ");
@@ -1957,6 +1981,7 @@ int lcdloop(int M[cell][cell], int &t, char position[4], int invalid[2]) {
           }
 
           strcpy(position, "");
+          strcpy(comment, "");
           delay(100);
 
           t = 0;
