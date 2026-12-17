@@ -337,9 +337,7 @@
     let dailyArchiveLoadedMonth = null;
     let dailyArchiveLoad = null;
     let dailyArchiveError = '';
-    const solvedDailyPuzzleData = loadSolvedDailyPuzzles();
-    let solvedDailyPuzzles = solvedDailyPuzzleData.puzzles;
-    const legacySolvedDailyDates = solvedDailyPuzzleData.legacyDates;
+    let solvedDailyDates = loadSolvedDailyDates();
     let dragSnapInProgress = false;
     let boardPositionDirty = false;
     let suppressClickUntil = 0;
@@ -368,45 +366,30 @@
       return getUtcDateKey(date).slice(0, 7);
     }
 
-    function loadSolvedDailyPuzzles() {
+    function loadSolvedDailyDates() {
       try {
         const savedEntries = JSON.parse(localStorage.getItem(solvedDailyStorageKey) || '[]');
-        const puzzles = new Map();
-        const legacyDates = new Set();
-        if (Array.isArray(savedEntries)) {
-          savedEntries.forEach((entry) => {
-            if (typeof entry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry)) {
-              legacyDates.add(entry);
-            } else if (entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
-              typeof entry.puzzleId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(entry.puzzleId)) {
-              puzzles.set(entry.date, entry.puzzleId);
-            }
-          });
-        }
-        return { puzzles, legacyDates };
+        return new Set(Array.isArray(savedEntries)
+          ? savedEntries.filter((date) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))
+          : []);
       } catch (error) {
-        console.warn('Could not read solved daily puzzles:', error);
-        return { puzzles: new Map(), legacyDates: new Set() };
+        console.warn('Could not read solved daily dates:', error);
+        return new Set();
       }
     }
 
-    function persistSolvedDailyPuzzles() {
+    function persistSolvedDailyDates() {
       try {
-        localStorage.setItem(solvedDailyStorageKey, JSON.stringify(
-          [...solvedDailyPuzzles]
-            .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
-            .map(([date, puzzleId]) => ({ date, puzzleId }))
-        ));
+        localStorage.setItem(solvedDailyStorageKey, JSON.stringify([...solvedDailyDates].sort()));
       } catch (error) {
-        console.warn('Could not save solved daily puzzles:', error);
+        console.warn('Could not save solved daily dates:', error);
       }
     }
 
-    function saveSolvedDailyPuzzle(date, puzzleId) {
-      if (!date || typeof puzzleId !== 'string') return;
-      solvedDailyPuzzles.set(date, puzzleId);
-      legacySolvedDailyDates.delete(date);
-      persistSolvedDailyPuzzles();
+    function saveSolvedDailyDate(date) {
+      if (!date) return;
+      solvedDailyDates.add(date);
+      persistSolvedDailyDates();
       renderDailyArchive();
     }
 
@@ -441,7 +424,7 @@
       for (let day = 1; day <= daysInMonth; day++) {
         const date = `${monthKey}-${String(day).padStart(2, '0')}`;
         const puzzle = dailyPuzzlesByDate.get(date);
-        const isCompleted = Boolean(puzzle && solvedDailyPuzzles.get(date) === puzzle.puzzleId);
+        const isCompleted = solvedDailyDates.has(date);
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = String(day);
@@ -509,14 +492,6 @@
             .filter((puzzle) => /^\d{4}-\d{2}-\d{2}$/.test(puzzle?.date) &&
               typeof puzzle.puzzleId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(puzzle.puzzleId))
             .map((puzzle) => [puzzle.date, puzzle]));
-          let migratedLegacyDates = false;
-          dailyPuzzlesByDate.forEach((puzzle, date) => {
-            if (!legacySolvedDailyDates.has(date)) return;
-            solvedDailyPuzzles.set(date, puzzle.puzzleId);
-            legacySolvedDailyDates.delete(date);
-            migratedLegacyDates = true;
-          });
-          if (migratedLegacyDates) persistSolvedDailyPuzzles();
           dailyArchiveLoadedMonth = month;
           if (isDisplayedMonth()) {
             dailyArchiveError = '';
@@ -1118,7 +1093,6 @@
       try {
         let url = dailyEndpoint;
         let dailyPuzzleId = archivedPuzzleId ||
-          (selectedDailyDate && solvedDailyPuzzles.get(selectedDailyDate)) ||
           (selectedDailyDate && dailyPuzzlesByDate.get(selectedDailyDate)?.puzzleId);
         if (requestMode === 'daily' && selectedDailyDate && !dailyPuzzleId) {
           await loadDailyArchive(selectedDailyDate.slice(0, 7));
@@ -1159,7 +1133,7 @@
         if (signal.aborted) return;
 
         if (requestMode === 'daily' && selectedDailyDate &&
-          solvedDailyPuzzles.get(selectedDailyDate) === data.puzzle.id) {
+          solvedDailyDates.has(selectedDailyDate)) {
           await showCompletedDailyPuzzle(data);
           return;
         }
@@ -1311,8 +1285,8 @@
       setStatus('Puzzle solved. Great work!', 'solved');
       document.getElementById('sideToMove').textContent = 'Solved';
       nextButton.hidden = mode !== 'random';
-      if (mode === 'daily' && selectedDailyDate && currentPuzzle?.id)
-        saveSolvedDailyPuzzle(selectedDailyDate, currentPuzzle.id);
+      if (mode === 'daily' && selectedDailyDate)
+        saveSolvedDailyDate(selectedDailyDate);
     }
 
     function onDrop(source, target) {
