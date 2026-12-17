@@ -502,14 +502,22 @@
     }
 
     .promotion-dialog {
-      width: min(430px, calc(100vw - 2rem));
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      width: min(440px, calc(100vw - 2rem));
       max-width: none;
       margin: auto;
-      padding: 0;
+      padding: 1rem;
       color: var(--text-main);
       background: transparent;
       border: 0;
       overflow: visible;
+    }
+
+    .promotion-dialog[open] {
+      display: grid;
     }
 
     .promotion-dialog::backdrop {
@@ -518,7 +526,8 @@
     }
 
     .promotion-card {
-      padding: clamp(1.25rem, 5vw, 2rem);
+      width: 100%;
+      padding: clamp(1.25rem, 5vw, 1.75rem);
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 1rem;
@@ -547,50 +556,83 @@
     .promotion-choices {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.55rem;
-      margin-top: 1.4rem;
+      gap: 0;
+      margin: 1.35rem auto 0;
+      width: min(100%, 340px);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      overflow: hidden;
     }
 
     .promotion-choice {
       min-width: 0;
-      padding: 0.6rem 0.25rem;
+      padding: 0;
       flex-direction: column;
-      gap: 0.25rem;
-      background: #16181c;
-      border-color: #25282d;
-      box-shadow: #25282d 0 -2px 0 0 inset, rgba(0, 0, 0, 0.4) 0 1px 3px 0;
-      font-size: clamp(0.65rem, 2.8vw, 0.8rem);
+      gap: 0.45rem;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      font-size: clamp(0.65rem, 2.8vw, 0.78rem);
     }
 
     .promotion-choice:hover,
     .promotion-choice:focus-visible {
-      background: #25282d;
-      border-color: var(--highlight);
-      box-shadow: 0 0 0 1px var(--highlight);
+      background: transparent;
+      color: var(--text-main);
+      box-shadow: none;
       outline: none;
+      transform: none;
     }
 
-    .promotion-choice img {
-      width: clamp(42px, 12vw, 64px);
-      height: clamp(42px, 12vw, 64px);
+    .promotion-choice:hover .promotion-square {
+      filter: brightness(1.12);
+      box-shadow: inset 0 0 0 3px var(--highlight);
+    }
+
+    .promotion-choice:focus-visible .promotion-square {
+      box-shadow: inset 0 0 0 3px var(--highlight);
+    }
+
+    .promotion-choice:hover .promotion-piece-name,
+    .promotion-choice:focus-visible .promotion-piece-name {
+      color: var(--highlight);
+    }
+
+    .promotion-choice:active {
+      transform: none;
+    }
+
+    .promotion-square {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      aspect-ratio: 1;
+    }
+
+    .promotion-square.light {
+      background: #ffffff;
+    }
+
+    .promotion-square.dark {
+      background: var(--primary);
+    }
+
+    .promotion-square img {
+      width: 88%;
+      height: 88%;
       object-fit: contain;
     }
 
-    .promotion-cancel {
-      width: 100%;
-      margin-top: 0.85rem;
-      background: transparent;
-      border-color: var(--border);
-      box-shadow: none;
+    .promotion-piece-name {
+      padding: 0 0.1rem 0.65rem;
       color: var(--text-muted);
     }
 
-    .promotion-cancel:hover,
-    .promotion-cancel:focus-visible {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: var(--text-muted);
-      box-shadow: none;
-      outline: none;
+    .promotion-hint {
+      margin-top: 0.8rem;
+      color: var(--text-muted);
+      font-size: 0.7rem;
     }
 
     @keyframes promotionEnter {

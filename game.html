@@ -48,20 +48,24 @@
       <h2 id="promotionTitle">Choose a piece</h2>
       <p class="promotion-description">Your pawn reached the other side.</p>
       <div class="promotion-choices">
-        <button type="button" class="promotion-choice" data-promotion="q">
-          <img alt="" src="/pieces/wq.png"><span>Queen</span>
+        <button type="button" class="promotion-choice" data-promotion="q" aria-label="Promote to queen">
+          <span class="promotion-square light"><img alt="" src="/pieces/wq.png"></span>
+          <span class="promotion-piece-name">Queen</span>
         </button>
-        <button type="button" class="promotion-choice" data-promotion="r">
-          <img alt="" src="/pieces/wr.png"><span>Rook</span>
+        <button type="button" class="promotion-choice" data-promotion="n" aria-label="Promote to knight">
+          <span class="promotion-square dark"><img alt="" src="/pieces/wn.png"></span>
+          <span class="promotion-piece-name">Knight</span>
         </button>
-        <button type="button" class="promotion-choice" data-promotion="b">
-          <img alt="" src="/pieces/wb.png"><span>Bishop</span>
+        <button type="button" class="promotion-choice" data-promotion="r" aria-label="Promote to rook">
+          <span class="promotion-square light"><img alt="" src="/pieces/wr.png"></span>
+          <span class="promotion-piece-name">Rook</span>
         </button>
-        <button type="button" class="promotion-choice" data-promotion="n">
-          <img alt="" src="/pieces/wn.png"><span>Knight</span>
+        <button type="button" class="promotion-choice" data-promotion="b" aria-label="Promote to bishop">
+          <span class="promotion-square dark"><img alt="" src="/pieces/wb.png"></span>
+          <span class="promotion-piece-name">Bishop</span>
         </button>
       </div>
-      <button type="button" class="promotion-cancel">Cancel</button>
+      <p class="promotion-hint">Press Esc to cancel</p>
     </div>
   </dialog>
 
@@ -877,20 +881,16 @@
       function choosePromotion(color) {
         const dialog = document.getElementById('promotionDialog');
         const choiceButtons = dialog.querySelectorAll('[data-promotion]');
-        const cancelButton = dialog.querySelector('.promotion-cancel');
 
         choiceButtons.forEach((button) => {
           const image = button.querySelector('img');
           image.src = `/pieces/${color}${button.dataset.promotion}.png`;
-          image.alt = `${color === 'w' ? 'White' : 'Black'} ${button.textContent.trim()}`;
-          button.setAttribute('aria-label', image.alt);
         });
 
         return new Promise((resolve) => {
           let settled = false;
           const cleanup = () => {
             choiceButtons.forEach((button) => button.removeEventListener('click', onChoice));
-            cancelButton.removeEventListener('click', onCancel);
             dialog.removeEventListener('close', onClose);
           };
           const finish = (promotion) => {
@@ -901,11 +901,9 @@
             resolve(promotion);
           };
           const onChoice = (event) => finish(event.currentTarget.dataset.promotion);
-          const onCancel = () => finish(null);
           const onClose = () => finish(null);
 
           choiceButtons.forEach((button) => button.addEventListener('click', onChoice));
-          cancelButton.addEventListener('click', onCancel);
           dialog.addEventListener('close', onClose);
           dialog.returnValue = '';
           dialog.showModal();

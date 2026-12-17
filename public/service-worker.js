@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chessmaster-v2';
+const CACHE_NAME = 'chessmaster';
 const OFFLINE_PAGES = new Set([
   '/',
   'LOCAL',
