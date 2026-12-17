@@ -1203,7 +1203,7 @@
       });
     }
 
-    async function submitMove(from, to) {
+    async function submitMove(from, to, dragged = false) {
       if (locked || !currentPuzzle || from === to) return false;
       const generation = puzzleGeneration;
       const legalMoves = chess.moves({ square: from, verbose: true })
@@ -1216,6 +1216,11 @@
         promotion = await choosePromotion(chess.turn());
         if (generation !== puzzleGeneration) return false;
         if (!promotion) {
+          if (dragged) {
+            board.position(chess.fen(), true);
+            await new Promise((resolve) => window.setTimeout(resolve, boardAnimationDuration + 50));
+            if (generation !== puzzleGeneration) return false;
+          }
           locked = false;
           return false;
         }
@@ -1225,12 +1230,29 @@
       const expectedMove = currentPuzzle.solution[solutionIndex];
       if (uci !== expectedMove) {
         setStatus('Not quite — try another move.', 'error');
+        const preview = new Chess(chess.fen());
+        const previewMove = preview.move({
+          from,
+          to,
+          promotion: promotion || 'q'
+        });
+        if (!previewMove) {
+          locked = false;
+          return false;
+        }
+
+        clearSquareHighlights();
+        setSquareHighlight(from, 'wrong');
         setSquareHighlight(to, 'wrong');
-        window.setTimeout(() => {
-          if (generation !== puzzleGeneration) return;
-          clearSquareHighlights();
-          if (!locked) setStatus('Find the best move.', 'ready');
-        }, 850);
+        if (!dragged) board.position(preview.fen(), true);
+        await new Promise((resolve) => window.setTimeout(resolve, 850));
+        if (generation !== puzzleGeneration) return false;
+
+        board.position(chess.fen(), true);
+        await new Promise((resolve) => window.setTimeout(resolve, boardAnimationDuration + 50));
+        if (generation !== puzzleGeneration) return false;
+        clearSquareHighlights();
+        setStatus('Find the best move.', 'ready');
         locked = false;
         return false;
       }
@@ -1297,12 +1319,9 @@
 
       const legalMoves = chess.moves({ square: source, verbose: true })
         .filter((move) => move.to === target);
-      const expectedMove = currentPuzzle?.solution[solutionIndex];
-      const acceptDrop = legalMoves.length > 0 &&
-        !legalMoves.some((move) => move.promotion) &&
-        expectedMove === `${source}${target}`;
-      submitMove(source, target);
-      return acceptDrop ? undefined : 'snapback';
+      if (!legalMoves.length) return 'snapback';
+      submitMove(source, target, true);
+      return undefined;
     }
 
     board = Chessboard('puzzleBoard', {
