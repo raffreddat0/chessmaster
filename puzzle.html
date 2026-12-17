@@ -282,7 +282,7 @@
     const dailyEndpoint = 'https://lichess.org/api/puzzle/daily';
     const puzzleByIdEndpoint = 'https://lichess.org/api/puzzle';
     const randomEndpoint = 'https://lichess.org/api/puzzle/next';
-    const solvedDailyStorageKey = 'chessmaster.solvedDailyDates';
+    const solvedDailyStorageKey = 'daily';
     const difficultyLevels = [
       { value: 'easiest', label: 'Beginner' },
       { value: 'easier', label: 'Easy' },
@@ -323,6 +323,7 @@
     let locked = true;
     let activeRequest = null;
     const puzzleCache = new Map();
+    const pieceImageLoads = new Map();
     let puzzleGeneration = 0;
     let selectedSquare = null;
     let displayedArchiveMonth = new Date(Date.UTC(
@@ -1044,6 +1045,58 @@
       return data;
     }
 
+    function preloadBoardPieces(fen) {
+      const pieceCodes = new Set(
+        fen.split(' ')[0]
+          .replace(/[1-8/]/g, '')
+          .split('')
+          .map((piece) => `${piece === piece.toUpperCase() ? 'w' : 'b'}${piece.toLowerCase()}`)
+      );
+
+      return Promise.all([...pieceCodes].map((piece) => {
+        const url = `/pieces/${piece}.png`;
+        if (pieceImageLoads.has(url)) return pieceImageLoads.get(url);
+
+        const image = new Image();
+        let settled = false;
+        let decoding = false;
+        let resolveImage;
+        let rejectImage;
+        const fail = () => {
+          if (settled) return;
+          settled = true;
+          pieceImageLoads.delete(url);
+          rejectImage(new Error('Could not load the chess pieces. Please try again.'));
+        };
+        const ready = () => {
+          if (settled || decoding) return;
+          decoding = true;
+          if (typeof image.decode !== 'function') {
+            settled = true;
+            resolveImage();
+            return;
+          }
+          image.decode().then(() => {
+            settled = true;
+            resolveImage();
+          }).catch(fail);
+        };
+        const load = new Promise((resolve, reject) => {
+          resolveImage = resolve;
+          rejectImage = reject;
+          image.onload = ready;
+          image.onerror = fail;
+        });
+        pieceImageLoads.set(url, load);
+        image.src = url;
+        if (image.complete) {
+          if (image.naturalWidth > 0) ready();
+          else fail();
+        }
+        return load;
+      }));
+    }
+
     async function loadPuzzle(requestMode, forceRefresh = false, archivedPuzzleId = null) {
       puzzleGeneration++;
       if (activeRequest) activeRequest.abort();
@@ -1102,9 +1155,12 @@
           puzzleCache.set(url, data);
         }
 
+        await preloadBoardPieces(data.puzzle.fen);
+        if (signal.aborted) return;
+
         if (requestMode === 'daily' && selectedDailyDate &&
           solvedDailyPuzzles.get(selectedDailyDate) === data.puzzle.id) {
-          showCompletedDailyPuzzle(data);
+          await showCompletedDailyPuzzle(data);
           return;
         }
 
@@ -1277,7 +1333,7 @@
 
     board = Chessboard('puzzleBoard', {
       draggable: true,
-      position: 'start',
+      position: {},
       orientation: 'white',
       moveSpeed: boardAnimationDuration,
       onDragStart: (source, piece) => {
