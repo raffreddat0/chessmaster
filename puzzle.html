@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0c0c0c">
-  <title>Chess Master</title>
+  <title>Chess Puzzles · Chess Master</title>
   <meta name="description" content="Solve the daily chess puzzle or train with a random Lichess puzzle.">
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/styles.css?v=20261217-1906">
@@ -51,12 +51,10 @@
       <div class="puzzle-start-controls">
         <div class="puzzle-mode-switch puzzle-start-mode-switch" role="group" aria-label="Choose puzzle mode">
           <span class="puzzle-mode-indicator" aria-hidden="true"></span>
-          <button type="button" class="puzzle-mode-button" id="startDailyButton" data-mode="daily" aria-pressed="false"
-            disabled>
+          <button type="button" class="puzzle-mode-button" id="startDailyButton" data-mode="daily" aria-pressed="false" disabled>
             Daily Puzzle
           </button>
-          <button type="button" class="puzzle-mode-button" id="startRandomButton" data-mode="random"
-            aria-pressed="false" disabled>
+          <button type="button" class="puzzle-mode-button" id="startRandomButton" data-mode="random" aria-pressed="false" disabled>
             Random Puzzle
           </button>
         </div>
@@ -72,13 +70,11 @@
       <div class="puzzle-board-panel">
         <div class="puzzle-mode-switch" data-mode="daily" role="group" aria-label="Puzzle mode">
           <span class="puzzle-mode-indicator" aria-hidden="true"></span>
-          <button type="button" class="puzzle-mode-button active" id="dailyModeButton" data-mode="daily"
-            aria-pressed="true">
-            Daily Puzzle
+          <button type="button" class="puzzle-mode-button active" id="dailyModeButton" data-mode="daily" aria-pressed="true">
+            Daily puzzle
           </button>
-          <button type="button" class="puzzle-mode-button" id="randomModeButton" data-mode="random"
-            aria-pressed="false">
-            Random Puzzle
+          <button type="button" class="puzzle-mode-button" id="randomModeButton" data-mode="random" aria-pressed="false">
+            Random puzzle
           </button>
         </div>
         <div class="puzzle-board-topline">
@@ -100,7 +96,7 @@
       <aside class="puzzle-panel">
         <details id="dailyPuzzleArchive" class="puzzle-filter-details puzzle-daily-archive" open hidden>
           <summary class="puzzle-filter-summary">
-            <span>Daily Archive</span>
+            <span>Daily archive</span>
             <strong id="dailyArchiveMonthSummary"></strong>
             <span class="puzzle-filter-chevron" aria-hidden="true"></span>
           </summary>
@@ -134,101 +130,101 @@
 
         <details id="randomFilterDetails" class="puzzle-filter-details" hidden>
           <summary class="puzzle-filter-summary">
-            <span>Filters</span>
+            <span>Random puzzle filters</span>
             <span class="puzzle-filter-chevron" aria-hidden="true"></span>
           </summary>
           <div id="randomFilters" class="puzzle-filters">
-            <div class="puzzle-difficulty-control">
-              <div class="puzzle-difficulty-heading">
-                <label for="difficultySlider">Difficulty</label>
-                <output id="difficultyValue" for="difficultySlider">Normal</output>
-              </div>
-              <input id="difficultySlider" class="puzzle-difficulty-slider" type="range" min="0" max="4" step="1"
-                value="2" aria-label="Puzzle difficulty" aria-valuetext="Normal">
-              <div class="puzzle-difficulty-scale" aria-hidden="true">
-                <span>Beginner</span>
-                <span>Easy</span>
-                <span>Normal</span>
-                <span>Hard</span>
-                <span>Insane</span>
-              </div>
+          <div class="puzzle-difficulty-control">
+            <div class="puzzle-difficulty-heading">
+              <label for="difficultySlider">Difficulty</label>
+              <output id="difficultyValue" for="difficultySlider">Normal</output>
             </div>
-            <div class="puzzle-filter-field">
-              <label for="angleSelect">Theme</label>
-              <select id="angleSelect">
-                <option value="mix">All themes</option>
-                <optgroup label="Checkmate">
-                  <option value="mate">Checkmate</option>
-                  <option value="mateIn1">Mate in 1</option>
-                  <option value="mateIn2">Mate in 2</option>
-                  <option value="mateIn3">Mate in 3</option>
-                  <option value="mateIn4">Mate in 4</option>
-                  <option value="mateIn5">Mate in 5</option>
-                  <option value="anastasiaMate">Anastasia's mate</option>
-                  <option value="arabianMate">Arabian mate</option>
-                  <option value="backRankMate">Back-rank mate</option>
-                  <option value="bodenMate">Boden's mate</option>
-                  <option value="doubleBishopMate">Double-bishop mate</option>
-                  <option value="dovetailMate">Dovetail mate</option>
-                  <option value="hookMate">Hook mate</option>
-                  <option value="smotheredMate">Smothered mate</option>
-                </optgroup>
-                <optgroup label="Tactics">
-                  <option value="fork">Fork</option>
-                  <option value="pin">Pin</option>
-                  <option value="skewer">Skewer</option>
-                  <option value="discoveredAttack">Discovered attack</option>
-                  <option value="doubleCheck">Double check</option>
-                  <option value="deflection">Deflection</option>
-                  <option value="attraction">Attraction</option>
-                  <option value="decoy">Decoy</option>
-                  <option value="interference">Interference</option>
-                  <option value="clearance">Clearance</option>
-                  <option value="xRayAttack">X-ray attack</option>
-                  <option value="zugzwang">Zugzwang</option>
-                  <option value="capturingDefender">Capture the defender</option>
-                  <option value="hangingPiece">Hanging piece</option>
-                  <option value="trappedPiece">Trapped piece</option>
-                  <option value="sacrifice">Sacrifice</option>
-                </optgroup>
-                <optgroup label="Game phase">
-                  <option value="opening">Opening</option>
-                  <option value="middlegame">Middlegame</option>
-                  <option value="endgame">Endgame</option>
-                  <option value="pawnEndgame">Pawn endgame</option>
-                  <option value="rookEndgame">Rook endgame</option>
-                  <option value="bishopEndgame">Bishop endgame</option>
-                  <option value="knightEndgame">Knight endgame</option>
-                  <option value="queenEndgame">Queen endgame</option>
-                  <option value="queenRookEndgame">Queen and rook endgame</option>
-                </optgroup>
-                <optgroup label="Length and strategy">
-                  <option value="oneMove">One move</option>
-                  <option value="short">Short</option>
-                  <option value="long">Long</option>
-                  <option value="veryLong">Very long</option>
-                  <option value="advantage">Advantage</option>
-                  <option value="crushing">Crushing</option>
-                  <option value="equality">Equality</option>
-                  <option value="defensiveMove">Defensive move</option>
-                  <option value="quietMove">Quiet move</option>
-                  <option value="intermezzo">Zwischenzug</option>
-                  <option value="advancedPawn">Advanced pawn</option>
-                  <option value="promotion">Promotion</option>
-                  <option value="underPromotion">Underpromotion</option>
-                  <option value="enPassant">En passant</option>
-                  <option value="castling">Castling</option>
-                  <option value="kingsideAttack">Kingside attack</option>
-                  <option value="queensideAttack">Queenside attack</option>
-                  <option value="attackingF2F7">Attack f2/f7</option>
-                  <option value="exposedKing">Exposed king</option>
-                  <option value="master">Master games</option>
-                  <option value="masterVsMaster">Master vs master</option>
-                  <option value="superGM">Super GM</option>
-                </optgroup>
-              </select>
+            <input id="difficultySlider" class="puzzle-difficulty-slider" type="range" min="0" max="4" step="1"
+              value="2" aria-label="Puzzle difficulty" aria-valuetext="Normal">
+            <div class="puzzle-difficulty-scale" aria-hidden="true">
+              <span>Beginner</span>
+              <span>Easy</span>
+              <span>Normal</span>
+              <span>Hard</span>
+              <span>Insane</span>
             </div>
-            <button type="button" class="puzzle-primary-button" id="loadRandomButton">Find a puzzle</button>
+          </div>
+          <div class="puzzle-filter-field">
+            <label for="angleSelect">Theme / angle</label>
+            <select id="angleSelect">
+              <option value="mix">All themes</option>
+              <optgroup label="Checkmate">
+                <option value="mate">Checkmate</option>
+                <option value="mateIn1">Mate in 1</option>
+                <option value="mateIn2">Mate in 2</option>
+                <option value="mateIn3">Mate in 3</option>
+                <option value="mateIn4">Mate in 4</option>
+                <option value="mateIn5">Mate in 5</option>
+                <option value="anastasiaMate">Anastasia's mate</option>
+                <option value="arabianMate">Arabian mate</option>
+                <option value="backRankMate">Back-rank mate</option>
+                <option value="bodenMate">Boden's mate</option>
+                <option value="doubleBishopMate">Double-bishop mate</option>
+                <option value="dovetailMate">Dovetail mate</option>
+                <option value="hookMate">Hook mate</option>
+                <option value="smotheredMate">Smothered mate</option>
+              </optgroup>
+              <optgroup label="Tactics">
+                <option value="fork">Fork</option>
+                <option value="pin">Pin</option>
+                <option value="skewer">Skewer</option>
+                <option value="discoveredAttack">Discovered attack</option>
+                <option value="doubleCheck">Double check</option>
+                <option value="deflection">Deflection</option>
+                <option value="attraction">Attraction</option>
+                <option value="decoy">Decoy</option>
+                <option value="interference">Interference</option>
+                <option value="clearance">Clearance</option>
+                <option value="xRayAttack">X-ray attack</option>
+                <option value="zugzwang">Zugzwang</option>
+                <option value="capturingDefender">Capture the defender</option>
+                <option value="hangingPiece">Hanging piece</option>
+                <option value="trappedPiece">Trapped piece</option>
+                <option value="sacrifice">Sacrifice</option>
+              </optgroup>
+              <optgroup label="Game phase">
+                <option value="opening">Opening</option>
+                <option value="middlegame">Middlegame</option>
+                <option value="endgame">Endgame</option>
+                <option value="pawnEndgame">Pawn endgame</option>
+                <option value="rookEndgame">Rook endgame</option>
+                <option value="bishopEndgame">Bishop endgame</option>
+                <option value="knightEndgame">Knight endgame</option>
+                <option value="queenEndgame">Queen endgame</option>
+                <option value="queenRookEndgame">Queen and rook endgame</option>
+              </optgroup>
+              <optgroup label="Length and strategy">
+                <option value="oneMove">One move</option>
+                <option value="short">Short</option>
+                <option value="long">Long</option>
+                <option value="veryLong">Very long</option>
+                <option value="advantage">Advantage</option>
+                <option value="crushing">Crushing</option>
+                <option value="equality">Equality</option>
+                <option value="defensiveMove">Defensive move</option>
+                <option value="quietMove">Quiet move</option>
+                <option value="intermezzo">Zwischenzug</option>
+                <option value="advancedPawn">Advanced pawn</option>
+                <option value="promotion">Promotion</option>
+                <option value="underPromotion">Underpromotion</option>
+                <option value="enPassant">En passant</option>
+                <option value="castling">Castling</option>
+                <option value="kingsideAttack">Kingside attack</option>
+                <option value="queensideAttack">Queenside attack</option>
+                <option value="attackingF2F7">Attack f2/f7</option>
+                <option value="exposedKing">Exposed king</option>
+                <option value="master">Master games</option>
+                <option value="masterVsMaster">Master vs master</option>
+                <option value="superGM">Super GM</option>
+              </optgroup>
+            </select>
+          </div>
+          <button type="button" class="puzzle-primary-button" id="loadRandomButton">Find a puzzle</button>
           </div>
         </details>
 
@@ -333,6 +329,8 @@
     let selectedDailyDate = null;
     let dailyPuzzlesByDate = new Map();
     let dailyArchiveRequestId = 0;
+    let dailyArchiveLoadedMonth = null;
+    let dailyArchiveLoad = null;
     let dailyArchiveError = '';
     const solvedDailyPuzzleData = loadSolvedDailyPuzzles();
     let solvedDailyPuzzles = solvedDailyPuzzleData.puzzles;
@@ -453,8 +451,9 @@
           year: 'numeric',
           timeZone: 'UTC'
         }).format(new Date(`${date}T00:00:00.000Z`));
-        button.setAttribute('aria-label', `${formattedDate}: ${puzzle ? (isCompleted ? 'completed' : 'not completed') : 'not archived'
-          }`);
+        button.setAttribute('aria-label', `${formattedDate}: ${
+          puzzle ? (isCompleted ? 'completed' : 'not completed') : 'not archived'
+        }`);
         if (date === selectedDailyDate) button.setAttribute('aria-current', 'date');
         if (puzzle) {
           button.addEventListener('click', () => {
@@ -473,49 +472,69 @@
       );
     }
 
-    async function loadDailyArchive() {
+    async function loadDailyArchive(month = getUtcMonthKey(displayedArchiveMonth)) {
+      if (dailyArchiveLoadedMonth === month) return true;
+      if (dailyArchiveLoad?.month === month) return dailyArchiveLoad.promise;
+
       const requestId = ++dailyArchiveRequestId;
-      const month = getUtcMonthKey(displayedArchiveMonth);
-      dailyArchiveError = 'Loading daily archive…';
-      renderDailyArchive();
-
-      try {
-        const response = await fetch(`/api/puzzles/daily/archive?month=${encodeURIComponent(month)}`, {
-          cache: 'no-store'
-        });
-        if (!response.ok)
-          throw new Error(`Could not load the daily archive (HTTP ${response.status}).`);
-
-        const data = await readJsonResponse(
-          response,
-          'Daily puzzle archive',
-          'The daily archive is temporarily unavailable.'
-        );
-        if (!Array.isArray(data.puzzles))
-          throw new Error('The daily archive response is invalid.');
-        if (requestId !== dailyArchiveRequestId) return;
-
-        dailyPuzzlesByDate = new Map(data.puzzles
-          .filter((puzzle) => /^\d{4}-\d{2}-\d{2}$/.test(puzzle?.date) &&
-            typeof puzzle.puzzleId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(puzzle.puzzleId))
-          .map((puzzle) => [puzzle.date, puzzle]));
-        let migratedLegacyDates = false;
-        dailyPuzzlesByDate.forEach((puzzle, date) => {
-          if (!legacySolvedDailyDates.has(date)) return;
-          solvedDailyPuzzles.set(date, puzzle.puzzleId);
-          legacySolvedDailyDates.delete(date);
-          migratedLegacyDates = true;
-        });
-        if (migratedLegacyDates) persistSolvedDailyPuzzles();
-        dailyArchiveError = '';
-        renderDailyArchive();
-      } catch (error) {
-        if (requestId !== dailyArchiveRequestId) return;
+      const isDisplayedMonth = () => month === getUtcMonthKey(displayedArchiveMonth);
+      if (isDisplayedMonth()) {
         dailyPuzzlesByDate = new Map();
-        dailyArchiveError = error.message || 'Could not load the daily archive.';
+        dailyArchiveError = 'Loading daily archive…';
         renderDailyArchive();
-        console.warn('Could not load daily puzzle archive:', error);
       }
+
+      const promise = (async () => {
+        try {
+          const response = await fetch(`/api/puzzles/daily/archive?month=${encodeURIComponent(month)}`, {
+            cache: 'no-store'
+          });
+          if (!response.ok)
+            throw new Error(`Could not load the daily archive (HTTP ${response.status}).`);
+
+          const data = await readJsonResponse(
+            response,
+            'Daily puzzle archive',
+            'The daily archive is temporarily unavailable.'
+          );
+          if (!Array.isArray(data.puzzles))
+            throw new Error('The daily archive response is invalid.');
+          if (requestId !== dailyArchiveRequestId) return false;
+
+          dailyPuzzlesByDate = new Map(data.puzzles
+            .filter((puzzle) => /^\d{4}-\d{2}-\d{2}$/.test(puzzle?.date) &&
+              typeof puzzle.puzzleId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(puzzle.puzzleId))
+            .map((puzzle) => [puzzle.date, puzzle]));
+          let migratedLegacyDates = false;
+          dailyPuzzlesByDate.forEach((puzzle, date) => {
+            if (!legacySolvedDailyDates.has(date)) return;
+            solvedDailyPuzzles.set(date, puzzle.puzzleId);
+            legacySolvedDailyDates.delete(date);
+            migratedLegacyDates = true;
+          });
+          if (migratedLegacyDates) persistSolvedDailyPuzzles();
+          dailyArchiveLoadedMonth = month;
+          if (isDisplayedMonth()) {
+            dailyArchiveError = '';
+            renderDailyArchive();
+          }
+          return true;
+        } catch (error) {
+          if (requestId !== dailyArchiveRequestId) return false;
+          dailyPuzzlesByDate = new Map();
+          dailyArchiveLoadedMonth = null;
+          if (isDisplayedMonth()) {
+            dailyArchiveError = error.message || 'Could not load the daily archive.';
+            renderDailyArchive();
+          }
+          console.warn('Could not load daily puzzle archive:', error);
+          return false;
+        }
+      })();
+      dailyArchiveLoad = { month, promise };
+      const loaded = await promise;
+      if (dailyArchiveLoad?.promise === promise) dailyArchiveLoad = null;
+      return loaded;
     }
 
     function changeArchiveMonth(offset) {
@@ -1041,16 +1060,15 @@
         : 'Finding a puzzle…');
 
       try {
-        if (requestMode === 'daily' && selectedDailyDate &&
-          legacySolvedDailyDates.has(selectedDailyDate)) {
-          await loadDailyArchive();
-          if (signal.aborted) return;
-        }
-
         let url = dailyEndpoint;
-        const dailyPuzzleId = archivedPuzzleId ||
+        let dailyPuzzleId = archivedPuzzleId ||
           (selectedDailyDate && solvedDailyPuzzles.get(selectedDailyDate)) ||
           (selectedDailyDate && dailyPuzzlesByDate.get(selectedDailyDate)?.puzzleId);
+        if (requestMode === 'daily' && selectedDailyDate && !dailyPuzzleId) {
+          await loadDailyArchive(selectedDailyDate.slice(0, 7));
+          if (signal.aborted) return;
+          dailyPuzzleId = dailyPuzzlesByDate.get(selectedDailyDate)?.puzzleId;
+        }
         if (requestMode === 'daily' && dailyPuzzleId) {
           url = `${puzzleByIdEndpoint}/${encodeURIComponent(dailyPuzzleId)}`;
         } else if (requestMode === 'random') {
@@ -1059,6 +1077,8 @@
             angle: document.getElementById('angleSelect').value
           });
           url = `${randomEndpoint}?${params}`;
+        } else if (requestMode === 'daily' && selectedDailyDate !== getUtcDateKey()) {
+          throw new Error('This daily puzzle is not available in the archive.');
         }
 
         let data = forceRefresh ? null : puzzleCache.get(url);

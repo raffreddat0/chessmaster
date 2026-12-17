@@ -5,13 +5,13 @@ const fs = require("fs");
 const { Server } = require("ws");
 const Chess = require("chess.js").Chess;
 const openings = require("./openings.json");
-const { createDailyPuzzleStore, isValidMonth } = require("./daily");
+const { createDailyPuzzleStore, isValidMonth } = require("./daily-puzzle-store");
 require("dotenv").config();
 
 const app = express();
 const port = Number(process.env.PORT) || 1707;
 const gameDatabasePath = path.join(__dirname, "games.json");
-const dailyPuzzleDatabasePath = path.join(__dirname, "daily.json");
+const dailyPuzzleDatabasePath = path.join(__dirname, "daily-puzzles.json");
 const gameRetentionMs = 7 * 24 * 60 * 60 * 1000;
 const dailyPuzzleStore = createDailyPuzzleStore(dailyPuzzleDatabasePath);
 
@@ -27,7 +27,6 @@ let dailyPuzzleSyncPromise = null;
 
 async function syncDailyPuzzleForToday() {
   const now = new Date();
-  if (now.getUTCHours() < 1) return;
   const date = getUtcDateKey(now);
   if (dailyPuzzleStore.has(date)) return;
   if (dailyPuzzleSyncPromise) return dailyPuzzleSyncPromise;
@@ -63,7 +62,7 @@ function scheduleDailyPuzzleSync() {
     now.getUTCFullYear(),
     now.getUTCMonth(),
     now.getUTCDate(),
-    1
+    0
   ));
   if (nextSync <= now) nextSync.setUTCDate(nextSync.getUTCDate() + 1);
   const timer = setTimeout(async () => {
