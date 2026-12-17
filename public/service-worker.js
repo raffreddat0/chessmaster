@@ -2,6 +2,7 @@ const CACHE_NAME = 'chessmaster';
 const OFFLINE_PAGES = new Set([
   '/',
   'LOCAL',
+  '/PUZZLE',
   'about',
   'credits',
   '/index.html',

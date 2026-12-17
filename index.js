@@ -5,12 +5,73 @@ const fs = require("fs");
 const { Server } = require("ws");
 const Chess = require("chess.js").Chess;
 const openings = require("./openings.json");
+const { createDailyPuzzleStore, isValidMonth } = require("./daily");
 require("dotenv").config();
 
 const app = express();
-const port = 1707;
+const port = Number(process.env.PORT) || 1707;
 const gameDatabasePath = path.join(__dirname, "games.json");
+const dailyPuzzleDatabasePath = path.join(__dirname, "daily.json");
 const gameRetentionMs = 7 * 24 * 60 * 60 * 1000;
+const dailyPuzzleStore = createDailyPuzzleStore(dailyPuzzleDatabasePath);
+
+function getUtcDateKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+function getUtcMonthKey(date = new Date()) {
+  return getUtcDateKey(date).slice(0, 7);
+}
+
+let dailyPuzzleSyncPromise = null;
+
+async function syncDailyPuzzleForToday() {
+  const now = new Date();
+  if (now.getUTCHours() < 1) return;
+  const date = getUtcDateKey(now);
+  if (dailyPuzzleStore.has(date)) return;
+  if (dailyPuzzleSyncPromise) return dailyPuzzleSyncPromise;
+
+  dailyPuzzleSyncPromise = (async () => {
+    try {
+      const response = await fetch("https://lichess.org/api/puzzle/daily", {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Chess Master (https://github.com/raffreddat0/chessmaster)"
+        },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok)
+        throw new Error(`Lichess returned HTTP ${response.status}.`);
+
+      const data = await response.json();
+      if (getUtcDateKey() !== date) return;
+      dailyPuzzleStore.save(date, data?.puzzle?.id);
+    } catch (error) {
+      console.warn("Could not archive today's Lichess puzzle:", error);
+    } finally {
+      dailyPuzzleSyncPromise = null;
+    }
+  })();
+
+  return dailyPuzzleSyncPromise;
+}
+
+function scheduleDailyPuzzleSync() {
+  const now = new Date();
+  const nextSync = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    1
+  ));
+  if (nextSync <= now) nextSync.setUTCDate(nextSync.getUTCDate() + 1);
+  const timer = setTimeout(async () => {
+    await syncDailyPuzzleForToday();
+    scheduleDailyPuzzleSync();
+  }, nextSync.getTime() - Date.now());
+  timer.unref();
+}
 
 function writeGameDatabase() {
   const temporaryPath = `${gameDatabasePath}.tmp`;
@@ -90,6 +151,17 @@ app.get("/api", (req, res) => {
   return res.json({ message: "Checkmate!" });
 });
 
+app.get("/api/puzzles/daily/archive", async (req, res) => {
+  const month = typeof req.query.month === "string" ? req.query.month : getUtcMonthKey();
+  if (!isValidMonth(month))
+    return res.status(400).json({ error: "month must use YYYY-MM format." });
+
+  if (month === getUtcMonthKey())
+    await syncDailyPuzzleForToday();
+
+  return res.json({ month, puzzles: dailyPuzzleStore.list(month) });
+});
+
 app.get("/api/games/:code", (req, res) => {
   const code = (req.params.code || "").toString().trim().toUpperCase();
   if (!code) return res.json({ exist: false });
@@ -146,6 +218,10 @@ app.get("/index.html", (req, res) => {
 
 app.get("/LOCAL", (req, res) => {
   res.sendFile(path.join(__dirname, "./local.html"));
+});
+
+app.get("/PUZZLE", (req, res) => {
+  res.sendFile(path.join(__dirname, "./puzzle.html"));
 });
 
 app.get("/ONLINE", (req, res) => {
@@ -697,6 +773,11 @@ wss.on("connection", (ws, req) => {
 server.listen(port, "0.0.0.0", () => {
   console.log(`Server listening on port http://localhost:${port}`);
 });
+
+if (process.env.NODE_ENV !== "test") {
+  void syncDailyPuzzleForToday();
+  scheduleDailyPuzzleSync();
+}
 
 process.on("uncaughtException", (error) => {
   console.error(error);

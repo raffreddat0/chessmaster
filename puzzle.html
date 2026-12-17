@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en" class="puzzle-page-root">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0c0c">
+  <title>Chess Master</title>
+  <meta name="description" content="Solve the daily chess puzzle or train with a random Lichess puzzle.">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/styles.css?v=20261217-1906">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js')
+        .catch(err => console.warn('Service Worker error:', err));
+    }
+  </script>
+  <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css"
+    integrity="sha384-q94+BZtLrkL1/ohfjR8c6L+A6qzNH9R2hBLwyoAfu3i/WCvQjzL2RQJ3uNHDISdU" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+    rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.5.1.min.js"
+    integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2"
+    crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"
+    integrity="sha384-8Vi8VHwn3vjQ9eUHUxex3JSN/NFqUg3QbPyX8kWyb93+8AC/pPWTzj+nHtbC5bxD"
+    crossorigin="anonymous"></script>
+</head>
+
+<body class="puzzle-body">
+  <div class="bg-pattern"></div>
+  <a href="/" aria-label="Chess Master home"><img id="logo" alt="Chess Master"></a>
+
+  <main class="puzzle-page puzzle-landing">
+    <section class="puzzle-start-menu" id="puzzleStartMenu" aria-label="Choose puzzle mode">
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/">ONLINE</a>
+        <span>·</span>
+        <a href="/LOCAL">LOCAL</a>
+        <span>·</span>
+        <a id="active" href="/PUZZLE">PUZZLE</a>
+      </nav>
+      <h1>
+        <span class="title-top">CHESS</span>
+        <span class="title-bottom">MASTER</span>
+      </h1>
+      <p class="subtitle">"Challenge the Future, One Move at a Time."</p>
+      <div class="puzzle-start-controls">
+        <div class="puzzle-mode-switch puzzle-start-mode-switch" role="group" aria-label="Choose puzzle mode">
+          <span class="puzzle-mode-indicator" aria-hidden="true"></span>
+          <button type="button" class="puzzle-mode-button" id="startDailyButton" data-mode="daily" aria-pressed="false"
+            disabled>
+            Daily Puzzle
+          </button>
+          <button type="button" class="puzzle-mode-button" id="startRandomButton" data-mode="random"
+            aria-pressed="false" disabled>
+            Random Puzzle
+          </button>
+        </div>
+      </div>
+      <div id="footerWrap">
+        <a id="link" href="/about">About</a>
+        <span>·</span>
+        <a id="link" href="/credits">Credits</a>
+      </div>
+    </section>
+
+    <section class="puzzle-workspace" id="puzzleWorkspace" aria-label="Chess puzzle" hidden>
+      <div class="puzzle-board-panel">
+        <div class="puzzle-mode-switch" data-mode="daily" role="group" aria-label="Puzzle mode">
+          <span class="puzzle-mode-indicator" aria-hidden="true"></span>
+          <button type="button" class="puzzle-mode-button active" id="dailyModeButton" data-mode="daily"
+            aria-pressed="true">
+            Daily Puzzle
+          </button>
+          <button type="button" class="puzzle-mode-button" id="randomModeButton" data-mode="random"
+            aria-pressed="false">
+            Random Puzzle
+          </button>
+        </div>
+        <div class="puzzle-board-topline">
+          <span id="sideToMove">Loading puzzle</span>
+          <span id="puzzleRating" class="puzzle-rating"></span>
+        </div>
+        <div id="puzzleBoard" aria-label="Puzzle chessboard"></div>
+        <div class="puzzle-board-footer">
+          <div class="puzzle-status" id="puzzleStatus">
+            <span class="puzzle-status-message" id="puzzleStatusMessage" role="status" aria-live="polite">
+              Loading puzzle…
+            </span>
+            <span class="puzzle-attribution">Provided by <a href="https://lichess.org" target="_blank"
+                rel="noopener noreferrer">Lichess</a></span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="puzzle-panel">
+        <details id="dailyPuzzleArchive" class="puzzle-filter-details puzzle-daily-archive" open hidden>
+          <summary class="puzzle-filter-summary">
+            <span>Daily Archive</span>
+            <strong id="dailyArchiveMonthSummary"></strong>
+            <span class="puzzle-filter-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="puzzle-daily-archive-content">
+            <div class="puzzle-daily-month-nav">
+              <button type="button" id="previousArchiveMonth" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m15 18-6-6 6-6"></path>
+                </svg>
+              </button>
+              <strong id="dailyArchiveMonth"></strong>
+              <button type="button" id="nextArchiveMonth" aria-label="Next month">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m9 18 6-6-6-6"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="puzzle-daily-weekdays" aria-hidden="true">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span>
+              <span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="puzzle-daily-calendar" id="dailyArchiveCalendar"></div>
+            <p class="puzzle-daily-archive-message" id="dailyArchiveMessage" role="status" hidden></p>
+            <div class="puzzle-daily-archive-legend" aria-label="Puzzle completion status">
+              <span><i class="is-solved"></i>Completed</span>
+              <span><i class="is-unsolved"></i>Not completed</span>
+              <span><i class="is-unavailable"></i>Not archived</span>
+            </div>
+          </div>
+        </details>
+
+        <details id="randomFilterDetails" class="puzzle-filter-details" hidden>
+          <summary class="puzzle-filter-summary">
+            <span>Filters</span>
+            <span class="puzzle-filter-chevron" aria-hidden="true"></span>
+          </summary>
+          <div id="randomFilters" class="puzzle-filters">
+            <div class="puzzle-difficulty-control">
+              <div class="puzzle-difficulty-heading">
+                <label for="difficultySlider">Difficulty</label>
+                <output id="difficultyValue" for="difficultySlider">Normal</output>
+              </div>
+              <input id="difficultySlider" class="puzzle-difficulty-slider" type="range" min="0" max="4" step="1"
+                value="2" aria-label="Puzzle difficulty" aria-valuetext="Normal">
+              <div class="puzzle-difficulty-scale" aria-hidden="true">
+                <span>Beginner</span>
+                <span>Easy</span>
+                <span>Normal</span>
+                <span>Hard</span>
+                <span>Insane</span>
+              </div>
+            </div>
+            <div class="puzzle-filter-field">
+              <label for="angleSelect">Theme</label>
+              <select id="angleSelect">
+                <option value="mix">All themes</option>
+                <optgroup label="Checkmate">
+                  <option value="mate">Checkmate</option>
+                  <option value="mateIn1">Mate in 1</option>
+                  <option value="mateIn2">Mate in 2</option>
+                  <option value="mateIn3">Mate in 3</option>
+                  <option value="mateIn4">Mate in 4</option>
+                  <option value="mateIn5">Mate in 5</option>
+                  <option value="anastasiaMate">Anastasia's mate</option>
+                  <option value="arabianMate">Arabian mate</option>
+                  <option value="backRankMate">Back-rank mate</option>
+                  <option value="bodenMate">Boden's mate</option>
+                  <option value="doubleBishopMate">Double-bishop mate</option>
+                  <option value="dovetailMate">Dovetail mate</option>
+                  <option value="hookMate">Hook mate</option>
+                  <option value="smotheredMate">Smothered mate</option>
+                </optgroup>
+                <optgroup label="Tactics">
+                  <option value="fork">Fork</option>
+                  <option value="pin">Pin</option>
+                  <option value="skewer">Skewer</option>
+                  <option value="discoveredAttack">Discovered attack</option>
+                  <option value="doubleCheck">Double check</option>
+                  <option value="deflection">Deflection</option>
+                  <option value="attraction">Attraction</option>
+                  <option value="decoy">Decoy</option>
+                  <option value="interference">Interference</option>
+                  <option value="clearance">Clearance</option>
+                  <option value="xRayAttack">X-ray attack</option>
+                  <option value="zugzwang">Zugzwang</option>
+                  <option value="capturingDefender">Capture the defender</option>
+                  <option value="hangingPiece">Hanging piece</option>
+                  <option value="trappedPiece">Trapped piece</option>
+                  <option value="sacrifice">Sacrifice</option>
+                </optgroup>
+                <optgroup label="Game phase">
+                  <option value="opening">Opening</option>
+                  <option value="middlegame">Middlegame</option>
+                  <option value="endgame">Endgame</option>
+                  <option value="pawnEndgame">Pawn endgame</option>
+                  <option value="rookEndgame">Rook endgame</option>
+                  <option value="bishopEndgame">Bishop endgame</option>
+                  <option value="knightEndgame">Knight endgame</option>
+                  <option value="queenEndgame">Queen endgame</option>
+                  <option value="queenRookEndgame">Queen and rook endgame</option>
+                </optgroup>
+                <optgroup label="Length and strategy">
+                  <option value="oneMove">One move</option>
+                  <option value="short">Short</option>
+                  <option value="long">Long</option>
+                  <option value="veryLong">Very long</option>
+                  <option value="advantage">Advantage</option>
+                  <option value="crushing">Crushing</option>
+                  <option value="equality">Equality</option>
+                  <option value="defensiveMove">Defensive move</option>
+                  <option value="quietMove">Quiet move</option>
+                  <option value="intermezzo">Zwischenzug</option>
+                  <option value="advancedPawn">Advanced pawn</option>
+                  <option value="promotion">Promotion</option>
+                  <option value="underPromotion">Underpromotion</option>
+                  <option value="enPassant">En passant</option>
+                  <option value="castling">Castling</option>
+                  <option value="kingsideAttack">Kingside attack</option>
+                  <option value="queensideAttack">Queenside attack</option>
+                  <option value="attackingF2F7">Attack f2/f7</option>
+                  <option value="exposedKing">Exposed king</option>
+                  <option value="master">Master games</option>
+                  <option value="masterVsMaster">Master vs master</option>
+                  <option value="superGM">Super GM</option>
+                </optgroup>
+              </select>
+            </div>
+            <button type="button" class="puzzle-primary-button" id="loadRandomButton">Find a puzzle</button>
+          </div>
+        </details>
+
+        <div class="puzzle-meta">
+          <div class="puzzle-meta-row">
+            <span>PUZZLE</span>
+            <strong id="puzzleId">—</strong>
+          </div>
+          <div class="puzzle-meta-row">
+            <span>PLAYS</span>
+            <strong id="puzzlePlays">—</strong>
+          </div>
+          <div class="puzzle-tags" id="puzzleThemes" aria-label="Puzzle themes"></div>
+        </div>
+        <button type="button" class="puzzle-secondary-button" id="anotherPuzzleButton" hidden>
+          Next random puzzle
+        </button>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="puzzlePromotionDialog" class="promotion-dialog" aria-labelledby="puzzlePromotionTitle">
+    <div class="promotion-card">
+      <p class="history-header">Promotion</p>
+      <h2 id="puzzlePromotionTitle">Choose a piece</h2>
+      <div class="promotion-choices">
+        <button type="button" class="promotion-choice" data-promotion="q" aria-label="Promote to queen">
+          <span class="promotion-square light"><img alt="" src="/pieces/wq.png"></span>
+          <span class="promotion-piece-name">Queen</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="n" aria-label="Promote to knight">
+          <span class="promotion-square dark"><img alt="" src="/pieces/wn.png"></span>
+          <span class="promotion-piece-name">Knight</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="r" aria-label="Promote to rook">
+          <span class="promotion-square light"><img alt="" src="/pieces/wr.png"></span>
+          <span class="promotion-piece-name">Rook</span>
+        </button>
+        <button type="button" class="promotion-choice" data-promotion="b" aria-label="Promote to bishop">
+          <span class="promotion-square dark"><img alt="" src="/pieces/wb.png"></span>
+          <span class="promotion-piece-name">Bishop</span>
+        </button>
+      </div>
+      <p class="promotion-hint">Press Esc to cancel</p>
+    </div>
+  </dialog>
+
+  <script type="module">
+    import { Chess } from "/vendor/chess.js";
+
+    const dailyEndpoint = 'https://lichess.org/api/puzzle/daily';
+    const puzzleByIdEndpoint = 'https://lichess.org/api/puzzle';
+    const randomEndpoint = 'https://lichess.org/api/puzzle/next';
+    const solvedDailyStorageKey = 'chessmaster.solvedDailyDates';
+    const difficultyLevels = [
+      { value: 'easiest', label: 'Beginner' },
+      { value: 'easier', label: 'Easy' },
+      { value: 'normal', label: 'Normal' },
+      { value: 'harder', label: 'Hard' },
+      { value: 'hardest', label: 'Insane' }
+    ];
+    const boardAnimationDuration = 200;
+    const boardElement = document.getElementById('puzzleBoard');
+    const statusElement = document.getElementById('puzzleStatus');
+    const statusMessageElement = document.getElementById('puzzleStatusMessage');
+    const startMenu = document.getElementById('puzzleStartMenu');
+    const puzzlePage = document.querySelector('.puzzle-page');
+    const startDailyButton = document.getElementById('startDailyButton');
+    const startRandomButton = document.getElementById('startRandomButton');
+    const puzzleWorkspace = document.getElementById('puzzleWorkspace');
+    const dailyPuzzleArchive = document.getElementById('dailyPuzzleArchive');
+    const dailyArchiveMonthSummary = document.getElementById('dailyArchiveMonthSummary');
+    const dailyArchiveMonthLabel = document.getElementById('dailyArchiveMonth');
+    const dailyArchiveCalendar = document.getElementById('dailyArchiveCalendar');
+    const dailyArchiveMessage = document.getElementById('dailyArchiveMessage');
+    const previousArchiveMonthButton = document.getElementById('previousArchiveMonth');
+    const nextArchiveMonthButton = document.getElementById('nextArchiveMonth');
+    const dailyButton = document.getElementById('dailyModeButton');
+    const randomButton = document.getElementById('randomModeButton');
+    const modeSwitch = document.querySelector('#puzzleWorkspace .puzzle-mode-switch');
+    const randomFilterDetails = document.getElementById('randomFilterDetails');
+    const puzzleStartButtons = [startDailyButton, startRandomButton];
+    const randomLoadButton = document.getElementById('loadRandomButton');
+    const nextButton = document.getElementById('anotherPuzzleButton');
+    const difficultySlider = document.getElementById('difficultySlider');
+    const difficultyValue = document.getElementById('difficultyValue');
+    let chess = new Chess();
+    let board = null;
+    let currentPuzzle = null;
+    let solutionIndex = 0;
+    let mode = 'daily';
+    let locked = true;
+    let activeRequest = null;
+    const puzzleCache = new Map();
+    let puzzleGeneration = 0;
+    let selectedSquare = null;
+    let displayedArchiveMonth = new Date(Date.UTC(
+      new Date().getUTCFullYear(),
+      new Date().getUTCMonth(),
+      1
+    ));
+    let selectedDailyDate = null;
+    let dailyPuzzlesByDate = new Map();
+    let dailyArchiveRequestId = 0;
+    let dailyArchiveError = '';
+    const solvedDailyPuzzleData = loadSolvedDailyPuzzles();
+    let solvedDailyPuzzles = solvedDailyPuzzleData.puzzles;
+    const legacySolvedDailyDates = solvedDailyPuzzleData.legacyDates;
+    let dragSnapInProgress = false;
+    let boardPositionDirty = false;
+    let suppressClickUntil = 0;
+    let puzzleOnline = false;
+    let onlineCheckId = 0;
+
+    function setStatus(message, kind = '') {
+      statusMessageElement.textContent = message;
+      statusElement.className = `puzzle-status${kind ? ` ${kind}` : ''}`;
+    }
+
+    async function readJsonResponse(response, context, errorMessage) {
+      try {
+        return await response.json();
+      } catch (error) {
+        console.warn(`${context} returned an invalid response:`, error);
+        throw new Error(errorMessage);
+      }
+    }
+
+    function getUtcDateKey(date = new Date()) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function getUtcMonthKey(date = new Date()) {
+      return getUtcDateKey(date).slice(0, 7);
+    }
+
+    function loadSolvedDailyPuzzles() {
+      try {
+        const savedEntries = JSON.parse(localStorage.getItem(solvedDailyStorageKey) || '[]');
+        const puzzles = new Map();
+        const legacyDates = new Set();
+        if (Array.isArray(savedEntries)) {
+          savedEntries.forEach((entry) => {
+            if (typeof entry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry)) {
+              legacyDates.add(entry);
+            } else if (entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+              typeof entry.puzzleId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(entry.puzzleId)) {
+              puzzles.set(entry.date, entry.puzzleId);
+            }
+          });
+        }
+        return { puzzles, legacyDates };
+      } catch (error) {
+        console.warn('Could not read solved daily puzzles:', error);
+        return { puzzles: new Map(), legacyDates: new Set() };
+      }
+    }
+
+    function persistSolvedDailyPuzzles() {
+      try {
+        localStorage.setItem(solvedDailyStorageKey, JSON.stringify(
+          [...solvedDailyPuzzles]
+            .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+            .map(([date, puzzleId]) => ({ date, puzzleId }))
+        ));
+      } catch (error) {
+        console.warn('Could not save solved daily puzzles:', error);
+      }
+    }
+
+    function saveSolvedDailyPuzzle(date, puzzleId) {
+      if (!date || typeof puzzleId !== 'string') return;
+      solvedDailyPuzzles.set(date, puzzleId);
+      legacySolvedDailyDates.delete(date);
+      persistSolvedDailyPuzzles();
+      renderDailyArchive();
+    }
+
+    function getArchiveMonthLabel(date) {
+      return new Intl.DateTimeFormat(undefined, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      }).format(date);
+    }
+
+    function renderDailyArchive() {
+      const year = displayedArchiveMonth.getUTCFullYear();
+      const month = displayedArchiveMonth.getUTCMonth();
+      const monthLabel = getArchiveMonthLabel(displayedArchiveMonth);
+      const monthKey = getUtcMonthKey(displayedArchiveMonth);
+      const today = getUtcDateKey();
+      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
+
+      dailyArchiveMonthSummary.textContent = monthLabel;
+      dailyArchiveMonthLabel.textContent = monthLabel;
+      nextArchiveMonthButton.disabled = monthKey >= getUtcMonthKey();
+      dailyArchiveCalendar.replaceChildren();
+
+      for (let blank = 0; blank < (firstWeekday + 6) % 7; blank++) {
+        const spacer = document.createElement('span');
+        spacer.setAttribute('aria-hidden', 'true');
+        dailyArchiveCalendar.appendChild(spacer);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = `${monthKey}-${String(day).padStart(2, '0')}`;
+        const puzzle = dailyPuzzlesByDate.get(date);
+        const isCompleted = Boolean(puzzle && solvedDailyPuzzles.get(date) === puzzle.puzzleId);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = String(day);
+        button.className = `puzzle-daily-date ${puzzle
+          ? (isCompleted ? 'is-solved' : 'is-unsolved')
+          : 'is-unavailable'}`;
+        button.disabled = !puzzle || date > today;
+
+        const formattedDate = new Intl.DateTimeFormat(undefined, {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'UTC'
+        }).format(new Date(`${date}T00:00:00.000Z`));
+        button.setAttribute('aria-label', `${formattedDate}: ${puzzle ? (isCompleted ? 'completed' : 'not completed') : 'not archived'
+          }`);
+        if (date === selectedDailyDate) button.setAttribute('aria-current', 'date');
+        if (puzzle) {
+          button.addEventListener('click', () => {
+            selectedDailyDate = date;
+            renderDailyArchive();
+            loadPuzzle('daily', true, puzzle.puzzleId);
+          });
+        }
+        dailyArchiveCalendar.appendChild(button);
+      }
+
+      const archivedCount = dailyPuzzlesByDate.size;
+      dailyArchiveMessage.hidden = !dailyArchiveError && archivedCount > 0;
+      dailyArchiveMessage.textContent = dailyArchiveError || (
+        archivedCount > 0 ? '' : 'No daily puzzles are archived for this month yet.'
+      );
+    }
+
+    async function loadDailyArchive() {
+      const requestId = ++dailyArchiveRequestId;
+      const month = getUtcMonthKey(displayedArchiveMonth);
+      dailyArchiveError = 'Loading daily archive…';
+      renderDailyArchive();
+
+      try {
+        const response = await fetch(`/api/puzzles/daily/archive?month=${encodeURIComponent(month)}`, {
+          cache: 'no-store'
+        });
+        if (!response.ok)
+          throw new Error(`Could not load the daily archive (HTTP ${response.status}).`);
+
+        const data = await readJsonResponse(
+          response,
+          'Daily puzzle archive',
+          'The daily archive is temporarily unavailable.'
+        );
+        if (!Array.isArray(data.puzzles))
+          throw new Error('The daily archive response is invalid.');
+        if (requestId !== dailyArchiveRequestId) return;
+
+        dailyPuzzlesByDate = new Map(data.puzzles
+          .filter((puzzle) => /^\d{4}-\d{2}-\d{2}$/.test(puzzle?.date) &&
+            typeof puzzle.puzzleId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(puzzle.puzzleId))
+          .map((puzzle) => [puzzle.date, puzzle]));
+        let migratedLegacyDates = false;
+        dailyPuzzlesByDate.forEach((puzzle, date) => {
+          if (!legacySolvedDailyDates.has(date)) return;
+          solvedDailyPuzzles.set(date, puzzle.puzzleId);
+          legacySolvedDailyDates.delete(date);
+          migratedLegacyDates = true;
+        });
+        if (migratedLegacyDates) persistSolvedDailyPuzzles();
+        dailyArchiveError = '';
+        renderDailyArchive();
+      } catch (error) {
+        if (requestId !== dailyArchiveRequestId) return;
+        dailyPuzzlesByDate = new Map();
+        dailyArchiveError = error.message || 'Could not load the daily archive.';
+        renderDailyArchive();
+        console.warn('Could not load daily puzzle archive:', error);
+      }
+    }
+
+    function changeArchiveMonth(offset) {
+      displayedArchiveMonth = new Date(Date.UTC(
+        displayedArchiveMonth.getUTCFullYear(),
+        displayedArchiveMonth.getUTCMonth() + offset,
+        1
+      ));
+      void loadDailyArchive();
+    }
+
+    async function isOnline() {
+      let online = navigator.onLine;
+      if (online) {
+        try {
+          const response = await fetch('/api', {
+            method: 'GET',
+            cache: 'no-store'
+          });
+          online = response.ok;
+        } catch {
+          online = false;
+        }
+      }
+
+      return online;
+    }
+
+    function setPuzzleOnlineState(online) {
+      puzzleOnline = online;
+      puzzleStartButtons.forEach((button) => {
+        button.disabled = !online;
+        if (online) button.removeAttribute('title');
+        else button.title = 'An internet connection is required to load puzzles.';
+      });
+    }
+
+    async function updatePuzzleOnlineState() {
+      const checkId = ++onlineCheckId;
+      const online = await isOnline();
+      if (checkId === onlineCheckId) setPuzzleOnlineState(online);
+    }
+
+    function updateDifficultySlider() {
+      const index = Number(difficultySlider.value);
+      const difficulty = difficultyLevels[index];
+      difficultyValue.textContent = difficulty.label;
+      difficultySlider.setAttribute('aria-valuetext', difficulty.label);
+      difficultySlider.style.setProperty('--difficulty-progress', `${(index / (difficultyLevels.length - 1)) * 100}%`);
+      difficultySlider.parentElement.querySelectorAll('.puzzle-difficulty-scale span').forEach((label, labelIndex) => {
+        label.toggleAttribute('data-active', labelIndex === index);
+      });
+    }
+
+    function closeRandomPickers() {
+      randomFilterDetails.querySelectorAll('.puzzle-picker-trigger[aria-expanded="true"]')
+        .forEach((trigger) => {
+          trigger.setAttribute('aria-expanded', 'false');
+          const popover = document.getElementById(trigger.getAttribute('aria-controls'));
+          if (popover) popover.hidden = true;
+        });
+    }
+
+    randomFilterDetails.addEventListener('toggle', () => {
+      if (!randomFilterDetails.open) closeRandomPickers();
+    });
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const daily = mode === 'daily';
+      modeSwitch.dataset.mode = mode;
+      dailyButton.classList.toggle('active', daily);
+      dailyButton.setAttribute('aria-pressed', String(daily));
+      randomButton.classList.toggle('active', !daily);
+      randomButton.setAttribute('aria-pressed', String(!daily));
+      dailyPuzzleArchive.hidden = !daily;
+      randomFilterDetails.hidden = daily;
+      if (daily) {
+        randomFilterDetails.open = false;
+        closeRandomPickers();
+      } else {
+        selectedDailyDate = null;
+      }
+      nextButton.hidden = daily || !currentPuzzle;
+    }
+
+    function setRandomFavicon() {
+      const pieces = ['wk', 'wq', 'wr', 'wb', 'wn', 'wp'];
+      const randomPiece = pieces[Math.floor(Math.random() * pieces.length)];
+      const faviconUrl = `/pieces/${randomPiece}.png`;
+      const favicon = document.createElement('link');
+      favicon.rel = 'icon';
+      favicon.href = faviconUrl;
+      document.head.appendChild(favicon);
+      document.getElementById('logo').src = faviconUrl;
+    }
+
+    function randomizeTitleCase() {
+      const render = (element, text) => {
+        element.replaceChildren();
+        for (const character of text) {
+          const span = document.createElement('span');
+          span.textContent = Math.random() < 0.5
+            ? character.toUpperCase()
+            : character.toLowerCase();
+          element.appendChild(span);
+        }
+      };
+
+      render(document.querySelector('.title-top'), 'CHESS');
+      render(document.querySelector('.title-bottom'), 'MASTER');
+    }
+
+    function enhancePuzzleSelect(select, { searchable = false } = {}) {
+      const fieldLabel = select.labels[0]?.textContent.trim() || select.id;
+      const picker = document.createElement('div');
+      picker.className = 'puzzle-picker';
+
+      const trigger = document.createElement('button');
+      trigger.id = `${select.id}Picker`;
+      trigger.type = 'button';
+      trigger.className = 'puzzle-picker-trigger';
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+
+      const valueLabel = document.createElement('span');
+      valueLabel.className = 'puzzle-picker-value';
+      const chevron = document.createElement('span');
+      chevron.className = 'puzzle-picker-chevron';
+      chevron.setAttribute('aria-hidden', 'true');
+      trigger.append(valueLabel, chevron);
+
+      const popover = document.createElement('div');
+      popover.id = `${select.id}Options`;
+      popover.className = 'puzzle-picker-popover';
+      popover.hidden = true;
+      trigger.setAttribute('aria-controls', popover.id);
+
+      let searchInput = null;
+      if (searchable) {
+        searchInput = document.createElement('input');
+        searchInput.type = 'search';
+        searchInput.className = 'puzzle-picker-search';
+        searchInput.placeholder = 'Search themes...';
+        searchInput.setAttribute('aria-label', `Search ${fieldLabel.toLowerCase()}`);
+        popover.appendChild(searchInput);
+      }
+
+      const list = document.createElement('div');
+      list.className = 'puzzle-picker-options';
+      list.setAttribute('role', 'listbox');
+      list.setAttribute('aria-label', fieldLabel);
+      popover.appendChild(list);
+
+      const emptyMessage = document.createElement('div');
+      emptyMessage.className = 'puzzle-picker-empty';
+      emptyMessage.setAttribute('role', 'status');
+      emptyMessage.textContent = 'No matching themes.';
+      emptyMessage.hidden = true;
+      popover.appendChild(emptyMessage);
+
+      const entries = [];
+      const groupHeadings = new Map();
+      Array.from(select.options).forEach((option) => {
+        const group = option.parentElement.tagName === 'OPTGROUP' ? option.parentElement : null;
+        const groupLabel = group?.label || '';
+        let heading = null;
+        if (group && !groupHeadings.has(group)) {
+          heading = document.createElement('div');
+          heading.className = 'puzzle-picker-group';
+          heading.setAttribute('role', 'presentation');
+          heading.textContent = groupLabel;
+          groupHeadings.set(group, heading);
+          list.appendChild(heading);
+        } else if (group) {
+          heading = groupHeadings.get(group);
+        }
+
+        const optionButton = document.createElement('button');
+        optionButton.type = 'button';
+        optionButton.className = 'puzzle-picker-option';
+        optionButton.dataset.value = option.value;
+        optionButton.tabIndex = -1;
+        optionButton.setAttribute('role', 'option');
+        optionButton.setAttribute('aria-selected', 'false');
+
+        const optionLabel = document.createElement('span');
+        optionLabel.textContent = option.textContent.trim();
+        const checkmark = document.createElement('span');
+        checkmark.className = 'puzzle-picker-check';
+        checkmark.setAttribute('aria-hidden', 'true');
+        checkmark.textContent = '✓';
+        optionButton.append(optionLabel, checkmark);
+        list.appendChild(optionButton);
+        entries.push({ option, button: optionButton, groupLabel, heading });
+      });
+
+      const noResults = emptyMessage;
+      const visibleButtons = () => entries.filter((entry) => !entry.button.hidden);
+      const selectedButton = () =>
+        entries.find((entry) => entry.option.value === select.value)?.button;
+
+      function updateSelection() {
+        const selected = select.selectedOptions[0];
+        valueLabel.textContent = selected?.textContent.trim() || '';
+        trigger.setAttribute('aria-label', `${fieldLabel}: ${valueLabel.textContent}`);
+        entries.forEach(({ option, button }) => {
+          button.setAttribute('aria-selected', String(option.value === select.value));
+        });
+      }
+
+      function filterOptions() {
+        const query = searchInput?.value.trim().toLocaleLowerCase() || '';
+        const visibleGroups = new Set();
+        let visibleCount = 0;
+        entries.forEach(({ option, button, groupLabel, heading }) => {
+          const matches = !query ||
+            option.textContent.toLocaleLowerCase().includes(query) ||
+            groupLabel.toLocaleLowerCase().includes(query);
+          button.hidden = !matches;
+          if (matches) {
+            visibleCount++;
+            if (heading) visibleGroups.add(heading);
+          }
+        });
+        groupHeadings.forEach((heading) => {
+          heading.hidden = !visibleGroups.has(heading);
+        });
+        noResults.hidden = visibleCount > 0;
+      }
+
+      function closePicker(restoreFocus = false) {
+        popover.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus();
+      }
+
+      function openPicker(focusSearch = searchable) {
+        popover.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        if (searchInput) {
+          searchInput.value = '';
+          filterOptions();
+          if (focusSearch) searchInput.focus();
+          else (selectedButton() || visibleButtons()[0]?.button)?.focus();
+        } else {
+          (selectedButton() || visibleButtons()[0]?.button)?.focus();
+        }
+      }
+
+      function chooseOption(button) {
+        select.value = button.dataset.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        updateSelection();
+        closePicker(true);
+      }
+
+      function moveOptionFocus(event) {
+        const options = visibleButtons().map((entry) => entry.button);
+        if (!options.length) return;
+        const currentIndex = options.indexOf(document.activeElement);
+        let nextIndex = currentIndex;
+        if (event.key === 'ArrowDown') nextIndex = Math.min(currentIndex + 1, options.length - 1);
+        if (event.key === 'ArrowUp') nextIndex = Math.max(currentIndex - 1, 0);
+        if (event.key === 'Home') nextIndex = 0;
+        if (event.key === 'End') nextIndex = options.length - 1;
+        if (nextIndex !== currentIndex) {
+          event.preventDefault();
+          options[nextIndex].focus();
+        }
+      }
+
+      const label = select.labels[0];
+      if (label) label.htmlFor = trigger.id;
+      select.classList.add('puzzle-native-select-enhanced');
+      select.tabIndex = -1;
+      select.setAttribute('aria-hidden', 'true');
+      select.insertAdjacentElement('afterend', picker);
+      picker.append(trigger, popover);
+      updateSelection();
+
+      trigger.addEventListener('click', () => {
+        if (popover.hidden) openPicker();
+        else closePicker();
+      });
+      trigger.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (popover.hidden) openPicker(false);
+          moveOptionFocus(event);
+        } else if (event.key === 'Escape' && !popover.hidden) {
+          event.preventDefault();
+          closePicker();
+        }
+      });
+      list.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closePicker(true);
+        } else {
+          moveOptionFocus(event);
+        }
+      });
+      list.addEventListener('click', (event) => {
+        const button = event.target.closest('.puzzle-picker-option');
+        if (button) chooseOption(button);
+      });
+      searchInput?.addEventListener('input', filterOptions);
+      searchInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closePicker(true);
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          visibleButtons()[0]?.button.focus();
+        } else if (event.key === 'Enter') {
+          const firstMatch = visibleButtons()[0]?.button;
+          if (firstMatch) {
+            event.preventDefault();
+            chooseOption(firstMatch);
+          }
+        }
+      });
+      select.addEventListener('change', updateSelection);
+      document.addEventListener('pointerdown', (event) => {
+        if (!picker.contains(event.target) && !popover.hidden) closePicker();
+      });
+      document.addEventListener('click', (event) => {
+        if (!picker.contains(event.target) && !popover.hidden) closePicker();
+      });
+    }
+
+    function formatNumber(value) {
+      return Number.isFinite(value) ? new Intl.NumberFormat().format(value) : '—';
+    }
+
+    function setSquareHighlight(square, state) {
+      const element = document.querySelector(`#puzzleBoard .square-${square}`);
+      if (element) element.classList.add(`puzzle-${state}`);
+    }
+
+    function highlightLastMove(move) {
+      boardElement.querySelectorAll('.square-55d63.highlight')
+        .forEach((square) => square.classList.remove('highlight'));
+      if (!move) return;
+      [move.from, move.to].forEach((square) => {
+        boardElement.querySelector(`.square-${square}`)?.classList.add('highlight');
+      });
+    }
+
+    function clearSquareHighlights() {
+      boardElement.querySelectorAll('.puzzle-correct, .puzzle-wrong, .puzzle-selected')
+        .forEach((square) => {
+          square.classList.remove('puzzle-correct', 'puzzle-wrong', 'puzzle-selected');
+        });
+      boardElement.querySelectorAll('.highlight-square').forEach((marker) => marker.remove());
+    }
+
+    function selectSquare(square) {
+      clearSquareHighlights();
+      selectedSquare = square;
+      const selected = boardElement.querySelector(`.square-${square}`);
+      if (selected) selected.classList.add('puzzle-selected');
+
+      chess.moves({ square, verbose: true }).forEach((move) => {
+        const target = boardElement.querySelector(`.square-${move.to}`);
+        if (!target) return;
+        const marker = document.createElement('div');
+        marker.className = 'highlight-square';
+        target.appendChild(marker);
+      });
+    }
+
+    function clearSelection() {
+      selectedSquare = null;
+      boardElement.querySelectorAll('.puzzle-selected')
+        .forEach((square) => square.classList.remove('puzzle-selected'));
+      boardElement.querySelectorAll('.highlight-square').forEach((marker) => marker.remove());
+    }
+
+    function syncBoardPosition() {
+      if (dragSnapInProgress) {
+        boardPositionDirty = true;
+        return Promise.resolve();
+      }
+      board.position(chess.fen(), true);
+      boardPositionDirty = false;
+      return new Promise((resolve) => {
+        window.setTimeout(resolve, boardAnimationDuration + 50);
+      });
+    }
+
+    function finishDragSnap() {
+      dragSnapInProgress = false;
+      if (boardPositionDirty) {
+        board.position(chess.fen(), false);
+        boardPositionDirty = false;
+      }
+    }
+
+    function handleBoardClick(event) {
+      if (locked || performance.now() < suppressClickUntil) return;
+      const squareElement = event.target.closest('#puzzleBoard .square-55d63');
+      const square = squareElement?.dataset.square;
+      if (!square) return;
+
+      const piece = chess.get(square);
+      const ownPiece = piece?.color === chess.turn();
+      if (selectedSquare) {
+        if (square === selectedSquare) {
+          clearSelection();
+          return;
+        }
+        const isLegalTarget = chess.moves({ square: selectedSquare, verbose: true })
+          .some((move) => move.to === square);
+        if (isLegalTarget) {
+          const source = selectedSquare;
+          clearSelection();
+          submitMove(source, square);
+          return;
+        }
+      }
+
+      if (ownPiece) selectSquare(square);
+      else clearSelection();
+    }
+
+    function setBoardOrientation() {
+      const color = chess.turn();
+      const orientation = color === 'w' ? 'white' : 'black';
+      if (board.orientation() !== orientation) board.orientation(orientation);
+      document.getElementById('sideToMove').textContent =
+        `${color === 'w' ? 'White' : 'Black'} to move`;
+    }
+
+    function showCompletedDailyPuzzle(data) {
+      chess = new Chess(data.puzzle.fen);
+      const solverOrientation = chess.turn() === 'w' ? 'white' : 'black';
+      solutionIndex = 0;
+      for (let index = 0; index < data.puzzle.solution.length; index++) {
+        const move = applyUciMove(data.puzzle.solution[index]);
+        if (!move) throw new Error('The saved puzzle solution could not be replayed.');
+        solutionIndex++;
+      }
+
+      currentPuzzle = data.puzzle;
+      selectedSquare = null;
+      clearSelection();
+      clearSquareHighlights();
+      board.position(chess.fen(), false);
+      board.orientation(solverOrientation);
+      updatePuzzleDetails(data);
+      highlightLastMove(data.puzzle.solution.length
+        ? chess.history({ verbose: true }).at(-1)
+        : getInitialLastMove(data));
+      locked = true;
+      nextButton.hidden = true;
+      setStatus('Daily puzzle already solved.', 'solved');
+      document.getElementById('sideToMove').textContent = 'Solved';
+    }
+
+    function updatePuzzleDetails(data) {
+      const { puzzle } = data;
+      document.getElementById('puzzleId').textContent = puzzle.id;
+      document.getElementById('puzzleRating').textContent = `RATING ${formatNumber(puzzle.rating)}`;
+      document.getElementById('puzzlePlays').textContent = formatNumber(puzzle.plays);
+
+      const themeList = document.getElementById('puzzleThemes');
+      themeList.replaceChildren();
+      (puzzle.themes || []).forEach((theme) => {
+        const tag = document.createElement('span');
+        tag.className = 'puzzle-tag';
+        tag.textContent = theme.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+        themeList.appendChild(tag);
+      });
+    }
+
+    function getInitialLastMove(data) {
+      const { initialPly } = data.puzzle;
+      if (!Number.isInteger(initialPly) || initialPly < 0 || typeof data.game.pgn !== 'string') return null;
+
+      const game = new Chess();
+      game.loadPgn(data.game.pgn);
+      return game.history({ verbose: true })[initialPly] || null;
+    }
+
+    function validatePuzzle(data) {
+      const puzzle = data?.puzzle;
+      if (!data?.game || typeof puzzle?.fen !== 'string' ||
+        !Array.isArray(puzzle.solution) || puzzle.solution.length === 0 ||
+        !puzzle.solution.every((move) => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) {
+        throw new Error('Lichess returned an invalid puzzle.');
+      }
+
+      const testGame = new Chess(puzzle.fen);
+      for (const move of puzzle.solution) {
+        const applied = testGame.move({
+          from: move.slice(0, 2),
+          to: move.slice(2, 4),
+          promotion: move[4] || 'q'
+        });
+        if (!applied) throw new Error('The puzzle solution contains an illegal move.');
+      }
+      return data;
+    }
+
+    async function loadPuzzle(requestMode, forceRefresh = false, archivedPuzzleId = null) {
+      puzzleGeneration++;
+      if (activeRequest) activeRequest.abort();
+      activeRequest = new AbortController();
+      const { signal } = activeRequest;
+      locked = true;
+      currentPuzzle = null;
+      nextButton.hidden = true;
+      dailyButton.disabled = true;
+      randomButton.disabled = true;
+      randomLoadButton.disabled = true;
+      document.getElementById('puzzleRating').textContent = '';
+      setStatus(requestMode === 'daily'
+        ? (selectedDailyDate === getUtcDateKey()
+          ? "Loading today's puzzle…"
+          : `Loading daily puzzle from ${selectedDailyDate}…`)
+        : 'Finding a puzzle…');
+
+      try {
+        if (requestMode === 'daily' && selectedDailyDate &&
+          legacySolvedDailyDates.has(selectedDailyDate)) {
+          await loadDailyArchive();
+          if (signal.aborted) return;
+        }
+
+        let url = dailyEndpoint;
+        const dailyPuzzleId = archivedPuzzleId ||
+          (selectedDailyDate && solvedDailyPuzzles.get(selectedDailyDate)) ||
+          (selectedDailyDate && dailyPuzzlesByDate.get(selectedDailyDate)?.puzzleId);
+        if (requestMode === 'daily' && dailyPuzzleId) {
+          url = `${puzzleByIdEndpoint}/${encodeURIComponent(dailyPuzzleId)}`;
+        } else if (requestMode === 'random') {
+          const params = new URLSearchParams({
+            difficulty: difficultyLevels[Number(difficultySlider.value)].value,
+            angle: document.getElementById('angleSelect').value
+          });
+          url = `${randomEndpoint}?${params}`;
+        }
+
+        let data = forceRefresh ? null : puzzleCache.get(url);
+        if (!data) {
+          const response = await fetch(url, {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+            signal
+          });
+          if (!response.ok)
+            throw new Error(`Lichess returned HTTP ${response.status}. Please try again.`);
+          const puzzleResponse = await readJsonResponse(
+            response,
+            'Lichess puzzle',
+            'Lichess returned an invalid puzzle response. Please try again.'
+          );
+          data = validatePuzzle(puzzleResponse);
+          puzzleCache.set(url, data);
+        }
+
+        if (requestMode === 'daily' && selectedDailyDate &&
+          solvedDailyPuzzles.get(selectedDailyDate) === data.puzzle.id) {
+          showCompletedDailyPuzzle(data);
+          return;
+        }
+
+        chess = new Chess(data.puzzle.fen);
+        currentPuzzle = data.puzzle;
+        solutionIndex = 0;
+        selectedSquare = null;
+        dragSnapInProgress = false;
+        boardPositionDirty = false;
+        highlightLastMove(null);
+        clearSquareHighlights();
+        board.position(chess.fen(), false);
+        setBoardOrientation();
+        highlightLastMove(getInitialLastMove(data));
+        updatePuzzleDetails(data);
+        locked = false;
+        nextButton.hidden = requestMode !== 'random';
+        setStatus('Find the best move.', 'ready');
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        locked = true;
+        setStatus(error.message || 'Could not load a puzzle. Check your connection and try again.', 'error');
+      } finally {
+        if (activeRequest?.signal === signal) {
+          activeRequest = null;
+          dailyButton.disabled = false;
+          randomButton.disabled = false;
+          randomLoadButton.disabled = false;
+        }
+      }
+    }
+
+    function applyUciMove(uci) {
+      return chess.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4] || 'q'
+      });
+    }
+
+    function choosePromotion(color) {
+      const dialog = document.getElementById('puzzlePromotionDialog');
+      const buttons = dialog.querySelectorAll('[data-promotion]');
+      buttons.forEach((button) => {
+        button.querySelector('img').src = `/pieces/${color}${button.dataset.promotion}.png`;
+      });
+
+      return new Promise((resolve) => {
+        let finished = false;
+        const cleanup = () => {
+          buttons.forEach((button) => button.removeEventListener('click', onChoice));
+          dialog.removeEventListener('close', onClose);
+        };
+        const finish = (choice) => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          if (dialog.open) dialog.close();
+          resolve(choice);
+        };
+        const onChoice = (event) => finish(event.currentTarget.dataset.promotion);
+        const onClose = () => finish(null);
+        buttons.forEach((button) => button.addEventListener('click', onChoice));
+        dialog.addEventListener('close', onClose);
+        dialog.showModal();
+      });
+    }
+
+    async function submitMove(from, to) {
+      if (locked || !currentPuzzle || from === to) return false;
+      const generation = puzzleGeneration;
+      const legalMoves = chess.moves({ square: from, verbose: true })
+        .filter((move) => move.to === to);
+      if (!legalMoves.length) return false;
+
+      locked = true;
+      let promotion = '';
+      if (legalMoves.some((move) => move.promotion)) {
+        promotion = await choosePromotion(chess.turn());
+        if (generation !== puzzleGeneration) return false;
+        if (!promotion) {
+          locked = false;
+          return false;
+        }
+      }
+
+      const uci = `${from}${to}${promotion}`;
+      const expectedMove = currentPuzzle.solution[solutionIndex];
+      if (uci !== expectedMove) {
+        setStatus('Not quite — try another move.', 'error');
+        setSquareHighlight(to, 'wrong');
+        window.setTimeout(() => {
+          if (generation !== puzzleGeneration) return;
+          clearSquareHighlights();
+          if (!locked) setStatus('Find the best move.', 'ready');
+        }, 850);
+        locked = false;
+        return false;
+      }
+
+      const played = applyUciMove(uci);
+      if (!played) {
+        setStatus('This puzzle could not be continued. Load another puzzle.', 'error');
+        return false;
+      }
+      solutionIndex++;
+      clearSquareHighlights();
+      setSquareHighlight(from, 'correct');
+      setSquareHighlight(to, 'correct');
+      await syncBoardPosition();
+      if (generation !== puzzleGeneration) return false;
+      highlightLastMove(played);
+
+      if (solutionIndex >= currentPuzzle.solution.length) {
+        finishPuzzle();
+        return true;
+      }
+
+      setStatus('Correct. Opponent’s reply…', 'correct');
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
+      if (generation !== puzzleGeneration) return false;
+      const reply = currentPuzzle.solution[solutionIndex];
+      const replyMove = applyUciMove(reply);
+      if (!replyMove) {
+        setStatus('This puzzle could not be continued. Load another puzzle.', 'error');
+        return false;
+      }
+      solutionIndex++;
+      clearSquareHighlights();
+      setSquareHighlight(reply.slice(0, 2), 'correct');
+      setSquareHighlight(reply.slice(2, 4), 'correct');
+      await syncBoardPosition();
+      if (generation !== puzzleGeneration) return false;
+      setBoardOrientation();
+      highlightLastMove(replyMove);
+
+      if (solutionIndex >= currentPuzzle.solution.length) {
+        finishPuzzle();
+      } else {
+        setStatus('Your turn. Find the next move.', 'ready');
+        locked = false;
+      }
+      return true;
+    }
+
+    function finishPuzzle() {
+      locked = true;
+      setStatus('Puzzle solved. Great work!', 'solved');
+      document.getElementById('sideToMove').textContent = 'Solved';
+      nextButton.hidden = mode !== 'random';
+      if (mode === 'daily' && selectedDailyDate && currentPuzzle?.id)
+        saveSolvedDailyPuzzle(selectedDailyDate, currentPuzzle.id);
+    }
+
+    function onDrop(source, target) {
+      if (locked || source === target) return 'snapback';
+      suppressClickUntil = performance.now() + 250;
+      dragSnapInProgress = true;
+      clearSelection();
+
+      const legalMoves = chess.moves({ square: source, verbose: true })
+        .filter((move) => move.to === target);
+      const expectedMove = currentPuzzle?.solution[solutionIndex];
+      const acceptDrop = legalMoves.length > 0 &&
+        !legalMoves.some((move) => move.promotion) &&
+        expectedMove === `${source}${target}`;
+      submitMove(source, target);
+      return acceptDrop ? undefined : 'snapback';
+    }
+
+    board = Chessboard('puzzleBoard', {
+      draggable: true,
+      position: 'start',
+      orientation: 'white',
+      moveSpeed: boardAnimationDuration,
+      onDragStart: (source, piece) => {
+        if (locked || !currentPuzzle || chess.isGameOver()) return false;
+        return piece.startsWith(chess.turn());
+      },
+      onDrop,
+      onSnapEnd: finishDragSnap,
+      onSnapbackEnd: finishDragSnap,
+      pieceTheme: (piece) => `/pieces/${piece.toLowerCase()}.png`
+    });
+    boardElement.addEventListener('click', handleBoardClick);
+    window.addEventListener('resize', () => board.resize());
+
+    function startPuzzle(requestMode) {
+      startMenu.hidden = true;
+      puzzlePage.classList.remove('puzzle-landing');
+      puzzleWorkspace.hidden = false;
+      if (requestMode === 'daily') {
+        selectedDailyDate = getUtcDateKey();
+        void loadDailyArchive();
+      }
+      setMode(requestMode);
+      window.requestAnimationFrame(() => {
+        if (mode !== requestMode) return;
+        board.resize();
+        loadPuzzle(requestMode);
+      });
+    }
+
+    startDailyButton.addEventListener('click', () => {
+      if (puzzleOnline) startPuzzle('daily');
+    });
+    startRandomButton.addEventListener('click', () => {
+      if (puzzleOnline) startPuzzle('random');
+    });
+    dailyButton.addEventListener('click', () => {
+      selectedDailyDate = getUtcDateKey();
+      setMode('daily');
+      loadPuzzle('daily');
+      void loadDailyArchive();
+    });
+    randomButton.addEventListener('click', () => {
+      setMode('random');
+      loadPuzzle('random');
+    });
+    randomLoadButton.addEventListener('click', () => loadPuzzle('random', true));
+    nextButton.addEventListener('click', () => loadPuzzle('random', true));
+    previousArchiveMonthButton.addEventListener('click', () => changeArchiveMonth(-1));
+    nextArchiveMonthButton.addEventListener('click', () => changeArchiveMonth(1));
+    difficultySlider.addEventListener('input', updateDifficultySlider);
+
+    enhancePuzzleSelect(document.getElementById('angleSelect'), { searchable: true });
+    updateDifficultySlider();
+    setRandomFavicon();
+    randomizeTitleCase();
+    window.addEventListener('offline', () => {
+      onlineCheckId++;
+      setPuzzleOnlineState(false);
+    });
+    window.addEventListener('online', () => {
+      void updatePuzzleOnlineState();
+    });
+    void updatePuzzleOnlineState();
+  </script>
+</body>
+
+</html>

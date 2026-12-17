@@ -5,6 +5,7 @@ const path = require("node:path");
 const WebSocket = require("ws");
 
 const root = path.join(__dirname, "..");
+const port = Number(process.env.PORT) || 1707;
 let server;
 let serverLog = "";
 
@@ -12,7 +13,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function connect(pathname) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://127.0.0.1:1707${pathname}`);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}${pathname}`);
     const messages = [];
     ws.on("message", (data) => messages.push(data.toString()));
     ws.on("open", () => resolve({ ws, messages }));
@@ -46,7 +47,7 @@ before(async () => {
     ["--require", path.join(__dirname, "fail-stockfish.cjs"), "index.js"],
     {
       cwd: root,
-      env: { ...process.env, auth: "test-secret" },
+      env: { ...process.env, NODE_ENV: "test", PORT: String(port), auth: "test-secret" },
       stdio: ["ignore", "pipe", "pipe"]
     }
   );
@@ -73,6 +74,18 @@ test("second player can join with a lowercase code, third player is rejected", a
   host.ws.close();
   joiner.ws.close();
   third.ws.close();
+});
+
+test("daily puzzle archive rejects invalid month values", async () => {
+  const response = await fetch(`http://127.0.0.1:${port}/api/puzzles/daily/archive?month=2026-13`);
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "month must use YYYY-MM format." });
+});
+
+test("daily puzzle archive returns saved records for the requested month", async () => {
+  const response = await fetch(`http://127.0.0.1:${port}/api/puzzles/daily/archive?month=1900-01`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { month: "1900-01", puzzles: [] });
 });
 
 test("Stockfish API outage falls back to a legal move instead of looping", async () => {
