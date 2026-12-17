@@ -5,13 +5,13 @@ const fs = require("fs");
 const { Server } = require("ws");
 const Chess = require("chess.js").Chess;
 const openings = require("./openings.json");
-const { createDailyPuzzleStore, isValidMonth } = require("./daily-puzzle-store");
+const { createDailyPuzzleStore, isValidMonth } = require("./daily.js");
 require("dotenv").config();
 
 const app = express();
 const port = Number(process.env.PORT) || 1707;
 const gameDatabasePath = path.join(__dirname, "games.json");
-const dailyPuzzleDatabasePath = path.join(__dirname, "daily-puzzles.json");
+const dailyPuzzleDatabasePath = path.join(__dirname, "daily.json");
 const gameRetentionMs = 7 * 24 * 60 * 60 * 1000;
 const dailyPuzzleStore = createDailyPuzzleStore(dailyPuzzleDatabasePath);
 
