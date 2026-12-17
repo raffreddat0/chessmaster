@@ -318,6 +318,8 @@
     let chess = new Chess();
     let board = null;
     let currentPuzzle = null;
+    let currentPuzzleData = null;
+    let completedRandomPuzzleData = null;
     let solutionIndex = 0;
     let mode = 'daily';
     let locked = true;
@@ -951,7 +953,7 @@
         `${color === 'w' ? 'White' : 'Black'} to move`;
     }
 
-    function showCompletedDailyPuzzle(data) {
+    function showCompletedPuzzle(data, message, completedMode) {
       chess = new Chess(data.puzzle.fen);
       const solverOrientation = chess.turn() === 'w' ? 'white' : 'black';
       solutionIndex = 0;
@@ -962,7 +964,10 @@
       }
 
       currentPuzzle = data.puzzle;
+      currentPuzzleData = data;
       selectedSquare = null;
+      dragSnapInProgress = false;
+      boardPositionDirty = false;
       clearSelection();
       clearSquareHighlights();
       board.position(chess.fen(), false);
@@ -972,8 +977,8 @@
         ? chess.history({ verbose: true }).at(-1)
         : getInitialLastMove(data));
       locked = true;
-      nextButton.hidden = true;
-      setStatus('Daily puzzle already solved.', 'solved');
+      nextButton.hidden = completedMode !== 'random';
+      setStatus(message, 'solved');
       document.getElementById('sideToMove').textContent = 'Solved';
     }
 
@@ -1081,6 +1086,7 @@
       const { signal } = activeRequest;
       locked = true;
       currentPuzzle = null;
+      currentPuzzleData = null;
       nextButton.hidden = true;
       dailyButton.disabled = true;
       randomButton.disabled = true;
@@ -1136,12 +1142,13 @@
 
         if (requestMode === 'daily' && selectedDailyDate &&
           solvedDailyDates.has(selectedDailyDate)) {
-          await showCompletedDailyPuzzle(data);
+          showCompletedPuzzle(data, 'Daily puzzle already solved.', 'daily');
           return;
         }
 
         chess = new Chess(data.puzzle.fen);
         currentPuzzle = data.puzzle;
+        currentPuzzleData = data;
         solutionIndex = 0;
         selectedSquare = null;
         dragSnapInProgress = false;
@@ -1311,6 +1318,8 @@
       nextButton.hidden = mode !== 'random';
       if (mode === 'daily' && selectedDailyDate)
         saveSolvedDailyDate(selectedDailyDate);
+      if (mode === 'random' && currentPuzzleData)
+        completedRandomPuzzleData = currentPuzzleData;
     }
 
     function onDrop(source, target) {
@@ -1373,10 +1382,20 @@
     });
     randomButton.addEventListener('click', () => {
       setMode('random');
-      loadPuzzle('random');
+      if (completedRandomPuzzleData) {
+        showCompletedPuzzle(completedRandomPuzzleData, 'Puzzle solved. Great work!', 'random');
+      } else {
+        loadPuzzle('random');
+      }
     });
-    randomLoadButton.addEventListener('click', () => loadPuzzle('random', true));
-    nextButton.addEventListener('click', () => loadPuzzle('random', true));
+    randomLoadButton.addEventListener('click', () => {
+      completedRandomPuzzleData = null;
+      loadPuzzle('random', true);
+    });
+    nextButton.addEventListener('click', () => {
+      completedRandomPuzzleData = null;
+      loadPuzzle('random', true);
+    });
     previousArchiveMonthButton.addEventListener('click', () => changeArchiveMonth(-1));
     nextArchiveMonthButton.addEventListener('click', () => changeArchiveMonth(1));
     difficultySlider.addEventListener('input', updateDifficultySlider);
