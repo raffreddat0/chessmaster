@@ -554,7 +554,9 @@
     async function updatePuzzleOnlineState() {
       const checkId = ++onlineCheckId;
       const online = await isOnline();
-      if (checkId === onlineCheckId) setPuzzleOnlineState(online);
+      if (checkId !== onlineCheckId) return;
+      setPuzzleOnlineState(online);
+      if (online) void loadDailyArchive();
     }
 
     function updateDifficultySlider() {
